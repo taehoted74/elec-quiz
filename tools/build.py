@@ -26,7 +26,7 @@ for c in certs:
     for q in qs:
         assert {"id", "s", "t", "f", "q", "a", "w", "e"} <= q.keys(), q
         assert q["s"] in codes, (c["id"], q["id"], q["s"])
-        assert len(q["w"]) == 3 and q["a"] not in q["w"], q["id"]
+        assert len(q["w"]) in (3, 4) and len(set(q["w"])) == len(q["w"]) and q["a"] not in q["w"], q["id"]
         assert q["f"] in (1, 2, 3) and q["id"] not in ids, q["id"]
         ids.add(q["id"])
     c["count"] = len(qs)
