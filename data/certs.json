@@ -1,0 +1,31 @@
+[
+ {
+  "id": "elec-craftsman",
+  "name": "전기기능사",
+  "stage": "필기",
+  "field": "전기",
+  "file": "data/elec-craftsman.json",
+  "count": 450,
+  "subjects": [
+   {
+    "code": "T",
+    "name": "전기이론"
+   },
+   {
+    "code": "M",
+    "name": "전기기기"
+   },
+   {
+    "code": "I",
+    "name": "전기설비"
+   }
+  ],
+  "exam": {
+   "per": 20,
+   "minutes": 60,
+   "pass": 60,
+   "cut": 0
+  },
+  "note": "전기설비는 KEC(한국전기설비규정) 기준입니다. 빈출도 별점은 수험서에서 반복되는 주제를 바탕으로 한 추정치입니다."
+ }
+]

@@ -1,6 +1,6 @@
 {
- "name": "전기기능사 필기 문제은행",
- "short_name": "전기기능사",
+ "name": "장쌤 공부방",
+ "short_name": "장쌤 공부방",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
