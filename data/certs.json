@@ -5,7 +5,7 @@
   "stage": "필기",
   "field": "전기",
   "file": "data/elec-craftsman.json",
-  "count": 450,
+  "count": 494,
   "subjects": [
    {
     "code": "T",
@@ -26,7 +26,7 @@
    "pass": 60,
    "cut": 0
   },
-  "note": "전기설비는 KEC(한국전기설비규정) 기준입니다. 빈출도 별점은 수험서에서 반복되는 주제를 바탕으로 한 추정치입니다.",
+  "note": "전기설비는 KEC(한국전기설비규정) 기준입니다. 빈출도(★)는 2002~2025년 기출 76회 분석 결과이며, 2021년 이후 회차에 가중치를 두었습니다(전기설비는 KEC 시행 이후 회차만 반영).",
   "notes": "data/notes-elec-craftsman.json"
  },
  {

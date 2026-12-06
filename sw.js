@@ -1,4 +1,4 @@
-const C='jangstudy-b3d53ef03f',F=["./", "index.html", "guide.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "data/certs.json", "data/elec-craftsman.json", "data/industrial-safety.json", "data/notes-elec-craftsman.json", "data/notes-industrial-safety.json"];
+const C='jangstudy-b311e91000',F=["./", "index.html", "guide.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "data/certs.json", "data/elec-craftsman.json", "data/industrial-safety.json", "data/notes-elec-craftsman.json", "data/notes-industrial-safety.json"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;
