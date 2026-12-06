@@ -150,5 +150,43 @@
   },
   "note": "2026년부터 바뀐 5과목 100문항 기준입니다. 빈출도(★)는 2017~2026년 기출 32회 분석 결과이며 2023년 이후 회차에 가중치를 두었습니다. 문제와 해설은 새로 쓴 것이며, 법령 수치는 현행 법령으로 확인하세요.",
   "notes": "data/notes-construction-safety.json"
+ },
+ {
+  "id": "construction-safety-ind",
+  "name": "건설안전산업기사",
+  "stage": "필기",
+  "field": "안전",
+  "file": "data/construction-safety-ind.json",
+  "count": 751,
+  "subjects": [
+   {
+    "code": "A",
+    "name": "산업재해 예방 및 안전보건교육"
+   },
+   {
+    "code": "B",
+    "name": "인간공학 및 위험성 평가·관리"
+   },
+   {
+    "code": "G",
+    "name": "건설시공 및 재료",
+    "split": [
+     "G",
+     "H"
+    ]
+   },
+   {
+    "code": "F",
+    "name": "건설안전기술"
+   }
+  ],
+  "exam": {
+   "per": 20,
+   "minutes": 120,
+   "pass": 60,
+   "cut": 40
+  },
+  "note": "2026년 시험 구성(4과목 80문항)을 기준으로 했으며, 건설시공 및 재료 과목은 시공 10문항·재료 10문항으로 출제합니다. 빈출도(★)는 2015~2026년 기출 34회 분석 결과이며 2023년 이후 회차에 가중치를 두었습니다. 문제와 해설은 새로 쓴 것이며, 법령 수치는 현행 법령으로 확인하세요.",
+  "notes": "data/notes-construction-safety-ind.json"
  }
 ]
