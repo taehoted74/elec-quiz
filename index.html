@@ -315,7 +315,6 @@ async function lsLoop(){
   while(LS.on&&tok===LS.tok&&LS.list.length){
     const q=LS.list[LS.i];
     LS.phase='q';lsShow();
-    await say((SN[q.s]||'')+'. '+q.t.replace('·',', ')+'.',tok);await wait(300,tok);
     await say(q.q,tok);
     LS.phase='think';lsShow();await wait(LS.gap*1000,tok);
     LS.phase='a';lsShow();
