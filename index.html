@@ -111,6 +111,7 @@ aside{display:grid;gap:16px}
 .lsopt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 14px;margin-top:16px}
 .lsopt label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .lsopt select{width:100%}
+.lsfull{grid-column:1/-1}.lsv{display:flex;gap:6px}.lsv select{flex:1;min-width:0}.lsv button{white-space:nowrap;padding:4px 10px;font-size:13px}
 .lsbar{height:6px;background:var(--panel);border-radius:3px;overflow:hidden;margin-top:8px}.lsbar i{display:block;height:100%;background:var(--blue)}
 .warn{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--brownSoft);font-size:14px}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
@@ -272,7 +273,10 @@ function render(){
 /* 듣기 모드: 브라우저 음성 합성(Web Speech API) */
 const SY=window.speechSynthesis;
 const LS={on:false,i:0,order:G.get('ls_order','freq'),rate:G.get('ls_rate',1),gap:G.get('ls_gap',3),src:G.get('ls_src','all'),list:[],tok:0,phase:'',voice:null};
-function pickVoice(){if(!SY)return;const v=SY.getVoices().filter(x=>/^ko/i.test(x.lang));LS.voice=v.find(x=>/google|yuna|heami|sunhi|natural/i.test(x.name))||v[0]||null}
+function koVoices(){if(!SY)return[];const a=SY.getVoices(),k=a.filter(x=>/^ko/i.test(x.lang));return k.length?k:a}
+function pickVoice(){if(!SY)return;const v=koVoices(),saved=G.get('ls_voice','');LS.voice=(saved&&v.find(x=>x.name===saved))||v.find(x=>/google|yuna|heami|sunhi|natural/i.test(x.name))||v[0]||null;fillVoices()}
+function fillVoices(){const el=document.getElementById('lsvoice');if(!el)return;const v=koVoices();
+  el.innerHTML=v.length?v.map(x=>'<option value="'+esc(x.name)+'"'+(LS.voice&&x.name===LS.voice.name?' selected':'')+'>'+esc(x.name.replace(/^Microsoft |^Google /,''))+(/^ko/i.test(x.lang)?'':' ('+esc(x.lang)+')')+'</option>').join(''):'<option value="">기본 음성</option>'}
 if(SY){pickVoice();SY.onvoiceschanged=pickVoice}
 const SUB='₀₁₂₃₄₅₆₇₈₉',SUP='⁰¹²³⁴⁵⁶⁷⁸⁹',KN=['영','일','이','삼','사','오','육','칠','팔','구'];
 const UNITS=[['AT/Wb','암페어턴 퍼 웨버'],['AT/m','암페어턴 퍼 미터'],['Wb/m²','웨버 퍼 제곱미터'],['N·m','뉴턴미터'],['Ω·m','옴미터'],['V/m','볼트 퍼 미터'],['N/m','뉴턴 퍼 미터'],['H/m','헨리 퍼 미터'],['F/m','패럿 퍼 미터'],['S/m','지멘스 퍼 미터'],['N/C','뉴턴 퍼 쿨롱'],['mm²','제곱밀리미터'],['MΩ','메가옴'],['kΩ','킬로옴'],['Ω','옴'],['μF','마이크로패럿'],['mH','밀리헨리'],['kVA','킬로볼트암페어'],['kVar','킬로바'],['Var','바'],['kWh','킬로와트시'],['kW','킬로와트'],['kV','킬로볼트'],['kN','킬로뉴턴'],['kcal','킬로칼로리'],['cal','칼로리'],['mA','밀리암페어'],['ms','밀리초'],['Hz','헤르츠'],['rpm','알피엠'],['Ah','암페어시'],['VA','볼트암페어'],['mm','밀리미터'],['cm','센티미터'],['Wb','웨버'],['lx','럭스'],['lm','루멘'],['AT','암페어턴']];
@@ -336,7 +340,8 @@ function renderListen(){
   const o=(id,cur,arr)=>'<select id="'+id+'">'+arr.map(([v,t])=>'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+t+'</option>').join('')+'</select>';
   c.innerHTML='<div class="ls"><div class="lsnow" id="lsnow"></div><div class="lsbar"><i id="lsbar"></i></div>'+
   '<div class="lsctl"><button id="lsprev" aria-label="이전 문제">⏮</button><button class="play" id="lsplay">▶ 재생</button><button id="lsnext" aria-label="다음 문제">⏭</button></div>'+
-  '<div class="lsopt"><label>읽는 속도'+o('lsrate',LS.rate,[[0.8,'느리게 0.8배'],[1,'보통 1배'],[1.2,'빠르게 1.2배'],[1.4,'더 빠르게 1.4배']])+'</label>'+
+  '<div class="lsopt"><label>읽는 속도'+o('lsrate',LS.rate,[[0.8,'느리게 0.8배'],[1,'보통 1배'],[1.2,'빠르게 1.2배'],[1.4,'1.4배'],[1.5,'1.5배'],[2,'아주 빠르게 2배']])+'</label>'+
+  '<label class="lsfull">음성<span class="lsv"><select id="lsvoice"></select><button id="lstest" type="button">미리 듣기</button></span></label>'+
   '<label>정답 전 생각할 시간'+o('lsgap',LS.gap,[[0,'바로 정답'],[3,'3초'],[5,'5초'],[8,'8초']])+'</label>'+
   '<label>순서'+o('lsorder',LS.order,[['freq','빈출도 높은 순'],['mix','무작위']])+'</label>'+
   '<label>범위'+o('lssrc',LS.src,[['all','선택한 과목 전체'],['wrong','오답만'],['star','별표만']])+'</label></div>'+
@@ -347,6 +352,9 @@ function renderListen(){
   $('#lsprev').onclick=()=>jump(-1);$('#lsnext').onclick=()=>jump(1);
   const re=()=>{const was=LS.on;lsStop();lsBuild();LS.i=0;LS.phase='';lsShow();if(was){LS.on=true;lock(true);lsLoop()}};
   $('#lsrate').onchange=e=>{LS.rate=+e.target.value;G.set('ls_rate',LS.rate)};
+  fillVoices();
+  $('#lsvoice').onchange=e=>{const v=koVoices().find(x=>x.name===e.target.value);if(v){LS.voice=v;G.set('ls_voice',v.name)}};
+  $('#lstest').onclick=()=>{if(LS.on)return;SY.cancel();const u=new SpeechSynthesisUtterance('안녕하세요. 이 음성으로 문제를 읽어 드립니다.');u.lang='ko-KR';if(LS.voice)u.voice=LS.voice;u.rate=LS.rate;SY.speak(u)};
   $('#lsgap').onchange=e=>{LS.gap=+e.target.value;G.set('ls_gap',LS.gap)};
   $('#lsorder').onchange=e=>{LS.order=e.target.value;G.set('ls_order',LS.order);re()};
   $('#lssrc').onchange=e=>{LS.src=e.target.value;G.set('ls_src',LS.src);re()};
