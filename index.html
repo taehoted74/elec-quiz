@@ -371,8 +371,9 @@ function examPlan(){const x=CERT.exam||{};return {per:x.per||20,minutes:x.minute
 function newExam(){
   const P=examPlan(),r=rng(Date.now()%2147483647),qs=[];
   for(const s of SUBS){
-    const pool=Q.filter(q=>q.s===s.code),w=pool.map(q=>(q.f+1)*r());
-    qs.push(...pool.map((q,i)=>[w[i],q]).sort((a,b)=>b[0]-a[0]).slice(0,P.per).map(x=>x[1]));
+    const pool=Q.filter(q=>q.s===s.code),g=s.split||[''];
+    g.forEach((pre,k)=>{const n=Math.floor(P.per/g.length)+(k<P.per%g.length?1:0),sub=pool.filter(q=>q.id.startsWith(pre)),w=sub.map(q=>(q.f+1)*r());
+      qs.push(...sub.map((q,i)=>[w[i],q]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]))});
   }
   st.exam={qs:qs.map(q=>q.id),ans:Array(qs.length).fill(null),i:0,end:Date.now()+P.minutes*60e3,done:false,salt:String(Date.now())};
   store.set('exam',st.exam);
