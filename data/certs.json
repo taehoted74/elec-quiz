@@ -34,7 +34,7 @@
   "stage": "필기",
   "field": "안전",
   "file": "data/industrial-safety.json",
-  "count": 220,
+  "count": 600,
   "subjects": [
    {
     "code": "A",
