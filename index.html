@@ -433,7 +433,7 @@ function newExam(){
   const P=examPlan(),r=rng(Date.now()%2147483647),qs=[];
   for(const s of SUBS){
     const pool=Q.filter(q=>q.s===s.code),g=s.split||[''];
-    g.forEach((pre,k)=>{const n=Math.floor(P.per/g.length)+(k<P.per%g.length?1:0),sub=pool.filter(q=>q.id.startsWith(pre)),w=sub.map(q=>(q.f+1)*r());
+    const per=s.n||P.per;g.forEach((pre,k)=>{const n=Math.floor(per/g.length)+(k<per%g.length?1:0),sub=pool.filter(q=>q.id.startsWith(pre)),w=sub.map(q=>(q.f+1)*r());
       qs.push(...sub.map((q,i)=>[w[i],q]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]))});
   }
   st.exam={qs:qs.map(q=>q.id),ans:Array(qs.length).fill(null),i:0,end:Date.now()+P.minutes*60e3,done:false,salt:String(Date.now())};
@@ -443,8 +443,8 @@ function fmt(ms){ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(ms%
 function renderExam(){
   const c=$('#card'),e=st.exam,P=examPlan();
   if(!e){
-    const total=SUBS.reduce((n,s)=>n+Math.min(P.per,Q.filter(q=>q.s===s.code).length),0);
-    c.innerHTML='<div class="result"><div class="verdict" style="margin-top:0">'+esc(CERT.name+' '+CERT.stage)+' 실전 모의고사</div><p>과목별 '+P.per+'문항씩 모두 '+total+'문항을 빈출도를 반영해 무작위로 뽑습니다. 시험 시간은 '+P.minutes+'분이고, 100점 만점에 '+P.pass+'점 이상이면 합격입니다'+(P.cut?' (한 과목이라도 '+P.cut+'점 미만이면 과락)':'')+'. 시험 중에는 정답을 보여주지 않습니다.</p><div class="nav" style="margin:16px -20px -24px"><span class="pos"></span><button class="pri" id="go">시험 시작</button></div></div>';
+    const total=SUBS.reduce((n,s)=>n+Math.min(s.n||P.per,Q.filter(q=>q.s===s.code).length),0),same=SUBS.every(s=>!s.n||s.n===P.per);
+    c.innerHTML='<div class="result"><div class="verdict" style="margin-top:0">'+esc(CERT.name+' '+CERT.stage)+' 실전 모의고사</div><p>'+(same?'과목별 '+P.per+'문항씩':SUBS.map(s=>esc(s.name)+' '+(s.n||P.per)+'문항').join(', ')+',')+' 모두 '+total+'문항을 빈출도를 반영해 무작위로 뽑습니다. 시험 시간은 '+P.minutes+'분이고, 100점 만점에 '+P.pass+'점 이상이면 합격입니다'+(P.cut?' (한 과목이라도 '+P.cut+'점 미만이면 과락)':'')+'. 시험 중에는 정답을 보여주지 않습니다.</p><div class="nav" style="margin:16px -20px -24px"><span class="pos"></span><button class="pri" id="go">시험 시작</button></div></div>';
     $('#go').onclick=()=>{newExam();renderExam();};return;
   }
   clearInterval(tick);
