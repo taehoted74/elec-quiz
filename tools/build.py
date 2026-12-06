@@ -31,6 +31,12 @@ for c in certs:
         ids.add(q["id"])
     c["count"] = len(qs)
     bundle["data"][c["file"]] = qs
+    if c.get("notes"):
+        ns = json.load(open(c["notes"], encoding="utf-8"))
+        for n in ns:
+            assert {"s", "t", "b"} <= n.keys() and n["s"] in codes and n["b"], (c["id"], n.get("t"))
+        bundle["data"][c["notes"]] = ns
+        print(f'  이론 카드 {len(ns)}장')
     print(f'{c["name"]} {c.get("stage","")}: {len(qs)}문항')
 open("data/certs.json", "w", encoding="utf-8").write(json.dumps(certs, ensure_ascii=False, indent=1) + "\n")
 
@@ -69,7 +75,7 @@ man = {"name": APP, "short_name": APP, "start_url": "./", "scope": "./", "displa
                  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
 open("manifest.webmanifest", "w", encoding="utf-8").write(json.dumps(man, ensure_ascii=False, indent=1))
 files = ["./", "index.html", "guide.html", "manifest.webmanifest", "icon-192.png", "icon-512.png",
-         "apple-touch-icon.png", "data/certs.json"] + [c["file"] for c in certs]
+         "apple-touch-icon.png", "data/certs.json"] + [c["file"] for c in certs] + [c["notes"] for c in certs if c.get("notes")]
 ver = hashlib.sha1((json.dumps(bundle, ensure_ascii=False) + open("index.html", encoding="utf-8").read()).encode()).hexdigest()[:10]
 sw = f"""const C='jangstudy-{ver}',F={json.dumps(files)};
 self.addEventListener('install',e=>{{e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting()))}});

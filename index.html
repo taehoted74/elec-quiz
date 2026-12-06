@@ -108,6 +108,10 @@ aside{display:grid;gap:16px}
 .lsctl{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:12px;align-items:center;margin:20px 0 6px}
 .lsctl button{min-height:72px;border-radius:16px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:22px}
 .lsctl .play{background:var(--blue);border-color:var(--blue);color:#fff;font-size:22px;font-weight:700;min-height:88px}
+.th h3{font-size:clamp(20px,2.6vw,24px);margin:4px 0 12px;line-height:1.4;word-break:keep-all}
+.th ul{margin:0;padding-left:1.2em;display:grid;gap:8px;font-size:clamp(16px,2vw,18px);line-height:1.6;word-break:keep-all;overflow-wrap:anywhere}
+.th li.on{background:var(--soft,rgba(31,95,191,.10));border-radius:6px;margin-left:-.3em;padding-left:.3em}
+.thtime{height:4px;background:var(--line);border-radius:2px;margin-top:10px;overflow:hidden}.thtime i{display:block;height:100%;width:0;background:var(--green)}
 .lsopt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 14px;margin-top:16px}
 .lsopt label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .lsopt select{width:100%}
@@ -156,6 +160,7 @@ aside{display:grid;gap:16px}
 <div class="bar">
 <div class="seg" id="modes" role="group" aria-label="학습 모드">
 <button data-m="study" aria-pressed="true">빈출순 학습</button>
+<button data-m="theory" aria-pressed="false">이론</button>
 <button data-m="exam" aria-pressed="false">모의고사</button>
 <button data-m="wrong" aria-pressed="false">오답노트</button>
 <button data-m="star" aria-pressed="false">별표</button>
@@ -249,6 +254,7 @@ function render(){
   if(!CERT)return;
   if(st.mode==='exam')return renderExam();
   if(st.mode==='listen')return renderListen();
+  if(st.mode==='theory')return renderTheory();
   const l=list(),c=$('#card');
   if(!l.length){
     c.innerHTML='<div class="empty">'+(st.mode==='wrong'?'오답이 없습니다. 학습 모드에서 문제를 풀면 틀린 문제가 여기에 모입니다.':st.mode==='star'?'별표한 문제가 없습니다. 문제 카드 오른쪽 위 ☆를 눌러 모아 보세요.':'조건에 맞는 문제가 없습니다.')+'</div>';return;
@@ -279,7 +285,7 @@ function fillVoices(){const el=document.getElementById('lsvoice');if(!el)return;
   el.innerHTML=v.length?v.map(x=>'<option value="'+esc(x.name)+'"'+(LS.voice&&x.name===LS.voice.name?' selected':'')+'>'+esc(x.name.replace(/^Microsoft |^Google /,''))+(/^ko/i.test(x.lang)?'':' ('+esc(x.lang)+')')+'</option>').join(''):'<option value="">기본 음성</option>'}
 if(SY){pickVoice();SY.onvoiceschanged=pickVoice}
 const SUB='₀₁₂₃₄₅₆₇₈₉',SUP='⁰¹²³⁴⁵⁶⁷⁸⁹',KN=['영','일','이','삼','사','오','육','칠','팔','구'];
-const UNITS=[['AT/Wb','암페어턴 퍼 웨버'],['AT/m','암페어턴 퍼 미터'],['Wb/m²','웨버 퍼 제곱미터'],['N·m','뉴턴미터'],['Ω·m','옴미터'],['V/m','볼트 퍼 미터'],['N/m','뉴턴 퍼 미터'],['H/m','헨리 퍼 미터'],['F/m','패럿 퍼 미터'],['S/m','지멘스 퍼 미터'],['N/C','뉴턴 퍼 쿨롱'],['mm²','제곱밀리미터'],['MΩ','메가옴'],['kΩ','킬로옴'],['Ω','옴'],['μF','마이크로패럿'],['mH','밀리헨리'],['kVA','킬로볼트암페어'],['kVar','킬로바'],['Var','바'],['kWh','킬로와트시'],['kW','킬로와트'],['kV','킬로볼트'],['kN','킬로뉴턴'],['kcal','킬로칼로리'],['cal','칼로리'],['mA','밀리암페어'],['ms','밀리초'],['Hz','헤르츠'],['rpm','알피엠'],['Ah','암페어시'],['VA','볼트암페어'],['mm','밀리미터'],['cm','센티미터'],['Wb','웨버'],['lx','럭스'],['lm','루멘'],['AT','암페어턴']];
+const UNITS=[['AT/Wb','암페어턴 퍼 웨버'],['AT/m','암페어턴 퍼 미터'],['Wb/m²','웨버 퍼 제곱미터'],['N·m','뉴턴미터'],['Ω·m','옴미터'],['V/m','볼트 퍼 미터'],['N/m','뉴턴 퍼 미터'],['H/m','헨리 퍼 미터'],['F/m','패럿 퍼 미터'],['S/m','지멘스 퍼 미터'],['N/C','뉴턴 퍼 쿨롱'],['mm²','제곱밀리미터'],['cm²','제곱센티미터'],['m²','제곱미터'],['m/s','미터 퍼 초'],['kPa','킬로파스칼'],['kgf','킬로그램힘'],['kg','킬로그램'],['dB','데시벨'],['ppm','피피엠'],['MΩ','메가옴'],['kΩ','킬로옴'],['Ω','옴'],['μF','마이크로패럿'],['mH','밀리헨리'],['kVA','킬로볼트암페어'],['kVar','킬로바'],['Var','바'],['kWh','킬로와트시'],['kW','킬로와트'],['kV','킬로볼트'],['kN','킬로뉴턴'],['kcal','킬로칼로리'],['cal','칼로리'],['mA','밀리암페어'],['ms','밀리초'],['Hz','헤르츠'],['rpm','알피엠'],['Ah','암페어시'],['VA','볼트암페어'],['mm','밀리미터'],['cm','센티미터'],['Wb','웨버'],['lx','럭스'],['lm','루멘'],['AT','암페어턴']];
 const ONE={V:'볼트',A:'암페어',W:'와트',J:'줄',C:'쿨롱',H:'헨리',F:'패럿',N:'뉴턴',m:'미터',S:'지멘스',T:'테슬라'};
 function sp(t){
   t=t.replace(/\[[^\]]{1,6}\]/g,'').replace(/\(=\s*/g,'(즉 ');
@@ -357,6 +363,52 @@ function renderListen(){
   $('#lsgap').onchange=e=>{LS.gap=+e.target.value;G.set('ls_gap',LS.gap)};
   $('#lsorder').onchange=e=>{LS.order=e.target.value;G.set('ls_order',LS.order);re()};
   $('#lssrc').onchange=e=>{LS.src=e.target.value;G.set('ls_src',LS.src);re()};
+}
+/* 이론 정리: 카드 자동 넘김 + 소리로 읽기 */
+let NOTES=[];
+const TH={on:false,i:0,k:-1,list:[],gap:G.get('th_gap',10),speak:G.get('th_speak',1),t0:0,ms:0};
+function thBuild(){TH.list=NOTES.filter(n=>st.sub==='all'||n.s===st.sub);if(TH.i>=TH.list.length)TH.i=0}
+function thStop(){TH.on=false;TH.k=-1;TH.ms=0;LS.tok++;if(SY)SY.cancel();lock(false)}
+function thShow(){
+  const box=$('#thnow');if(!box)return;const n=TH.list[TH.i];
+  if(!n){box.innerHTML='<small>이론 카드가 없습니다</small>다른 과목을 골라 주세요.';return}
+  box.innerHTML='<small>'+(TH.i+1)+' / '+TH.list.length+' · '+esc(SN[n.s]||'')+'</small><h3>'+esc(n.t)+'</h3><ul>'+n.b.map((x,j)=>'<li'+(j===TH.k?' class="on"':'')+'>'+esc(x)+'</li>').join('')+'</ul>';
+  $('#lsbar').style.width=((TH.i+1)/TH.list.length*100)+'%';
+  $('#lsplay').textContent=TH.on?'❚❚ 일시정지':'▶ 자동 넘김';
+}
+function thTimer(){const el=$('#thtime');if(!el)return;el.style.width=TH.ms?Math.min(100,(Date.now()-TH.t0)/TH.ms*100)+'%':'0';if(TH.on)requestAnimationFrame(thTimer)}
+async function thLoop(){
+  const tok=++LS.tok;
+  while(TH.on&&tok===LS.tok&&TH.list.length){
+    const n=TH.list[TH.i];TH.k=-1;TH.ms=0;thShow();
+    if(TH.speak&&SY){await say(n.t+'.',tok);await wait(300,tok);
+      for(let j=0;j<n.b.length&&tok===LS.tok;j++){TH.k=j;thShow();await say(n.b[j],tok);await wait(250,tok)}
+      TH.k=-1;thShow()}
+    TH.t0=Date.now();TH.ms=TH.gap*1000;thTimer();await wait(TH.ms,tok);TH.ms=0;
+    if(tok!==LS.tok)return;
+    TH.i=(TH.i+1)%TH.list.length;store.set('th_i',TH.i);
+  }
+}
+function renderTheory(){
+  const c=$('#card');thBuild();
+  const o=(id,cur,arr)=>'<select id="'+id+'">'+arr.map(([v,t])=>'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+t+'</option>').join('')+'</select>';
+  c.innerHTML='<div class="ls th"><div class="lsnow" id="thnow"></div><div class="thtime"><i id="thtime"></i></div><div class="lsbar"><i id="lsbar"></i></div>'+
+  '<div class="lsctl"><button id="lsprev" aria-label="이전 카드">⏮</button><button class="play" id="lsplay">▶ 자동 넘김</button><button id="lsnext" aria-label="다음 카드">⏭</button></div>'+
+  '<div class="lsopt"><label>다음 카드까지'+o('thgap',TH.gap,[[3,'3초'],[5,'5초'],[10,'10초'],[15,'15초'],[20,'20초'],[30,'30초'],[60,'1분']])+'</label>'+
+  '<label>소리로 읽기'+o('thspeak',TH.speak,SY?[[1,'켬'],[0,'끔']]:[[0,'지원 안 됨']])+'</label>'+
+  (SY?'<label>읽는 속도'+o('lsrate',LS.rate,[[0.8,'느리게 0.8배'],[1,'보통 1배'],[1.2,'빠르게 1.2배'],[1.4,'1.4배'],[1.5,'1.5배'],[2,'아주 빠르게 2배']])+'</label>'+
+  '<label class="lsfull">음성<span class="lsv"><select id="lsvoice"></select><button id="lstest" type="button">미리 듣기</button></span></label>':'')+'</div>'+
+  '<div class="warn">소리로 읽기를 켜면 카드를 다 읽은 뒤 정한 시간만큼 기다렸다가 넘어갑니다. 끄면 정한 시간마다 화면만 넘어갑니다. 과목 버튼으로 범위를 고를 수 있습니다.</div></div>';
+  thShow();
+  $('#lsplay').onclick=()=>{if(TH.on){thStop();thShow()}else{TH.on=true;lock(true);thLoop()}};
+  const jump=d=>{if(!TH.list.length)return;TH.i=(TH.i+d+TH.list.length)%TH.list.length;store.set('th_i',TH.i);if(TH.on){LS.tok++;if(SY)SY.cancel();thLoop()}else thShow()};
+  $('#lsprev').onclick=()=>jump(-1);$('#lsnext').onclick=()=>jump(1);
+  $('#thgap').onchange=e=>{TH.gap=+e.target.value;G.set('th_gap',TH.gap)};
+  $('#thspeak').onchange=e=>{TH.speak=+e.target.value;G.set('th_speak',TH.speak);if(!TH.speak&&SY)SY.cancel()};
+  if(SY){fillVoices();
+    $('#lsrate').onchange=e=>{LS.rate=+e.target.value;G.set('ls_rate',LS.rate)};
+    $('#lsvoice').onchange=e=>{const v=koVoices().find(x=>x.name===e.target.value);if(v){LS.voice=v;G.set('ls_voice',v.name)}};
+    $('#lstest').onclick=()=>{if(TH.on)return;SY.cancel();const u=new SpeechSynthesisUtterance('안녕하세요. 이 음성으로 이론을 읽어 드립니다.');u.lang='ko-KR';if(LS.voice)u.voice=LS.voice;u.rate=LS.rate;SY.speak(u)}}
 }
 function choose(k){
   if(st.mode==='exam'){const e=st.exam;if(e.done)return;e.ans[e.i]=k;renderExam();return}
@@ -444,9 +496,9 @@ function side(){
   $('#weak').querySelectorAll('button').forEach(b=>b.onclick=()=>{const q=Q.find(x=>x.t===b.dataset.t);setMode('study');st.sub=q.s;press('#subs','s',q.s);fillTopics();st.topic=b.dataset.t;$('#topic').value=st.topic;st.picked=null;render()});
 }
 function press(g,a,v){document.querySelectorAll(g+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[a]===v))}
-function setMode(m){if(st.mode==='listen'&&m!=='listen')lsStop();st.mode=m;st.picked=null;st.keep=null;press('#modes','m',m);const f=m==='exam';['#subs','#freq','#topic'].forEach(s=>$(s).style.display=f?'none':'')}
+function setMode(m){if(st.mode==='listen'&&m!=='listen')lsStop();if(st.mode==='theory'&&m!=='theory')thStop();st.mode=m;st.picked=null;st.keep=null;press('#modes','m',m);const f=m==='exam';$('#subs').style.display=f?'none':'';['#freq','#topic'].forEach(s=>$(s).style.display=f||m==='theory'?'none':'')}
 $('#modes').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;clearInterval(tick);setMode(b.dataset.m);render()};
-$('#subs').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(st.mode==='listen'){lsStop();LS.i=0}st.sub=b.dataset.s;press('#subs','s',st.sub);fillTopics();st.picked=null;render()};
+$('#subs').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(st.mode==='listen'){lsStop();LS.i=0}if(st.mode==='theory'){thStop();TH.i=0}st.sub=b.dataset.s;press('#subs','s',st.sub);fillTopics();st.picked=null;render()};
 $('#freq').onchange=ev=>{if(st.mode==='listen'){lsStop();LS.i=0}st.freq=+ev.target.value;st.picked=null;render()};
 $('#topic').onchange=ev=>{if(st.mode==='listen'){lsStop();LS.i=0}st.topic=ev.target.value;st.picked=null;render()};
 /* 설정 창 */
@@ -461,20 +513,22 @@ $('#certList').onclick=ev=>{const b=ev.target.closest('.citem');if(!b)return;if(
 $('#reset').onclick=ev=>{const b=ev.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 '+CERT.name+' 기록이 모두 지워집니다';return}rec={};stars={};st.idx={};st.exam=null;store.set('exam',null);store.set('ls_i',0);save();b.dataset.sure='';b.textContent='현재 종목 기록 초기화';st.picked=null;render();side();closeSet()};
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&!$('#modal').hidden){closeSet();return}
-  if(!$('#modal').hidden||ev.target.tagName==='SELECT'||ev.metaKey||ev.ctrlKey||ev.altKey||st.mode==='listen')return;
+  if(st.mode==='theory'&&$('#modal').hidden&&ev.target.tagName!=='SELECT'&&(ev.key==='ArrowRight'||ev.key==='ArrowLeft')){const b=$(ev.key==='ArrowRight'?'#lsnext':'#lsprev');if(b)b.click();return}
+  if(!$('#modal').hidden||ev.target.tagName==='SELECT'||ev.metaKey||ev.ctrlKey||ev.altKey||st.mode==='listen'||st.mode==='theory')return;
   if(/^[1-4]$/.test(ev.key)){const b=document.querySelector('.opt[data-k="'+(+ev.key-1)+'"]');if(b&&!b.disabled)b.click()}
   else if(ev.key==='ArrowRight'||(ev.key==='Enter'&&ev.target.tagName!=='BUTTON'))move(1);
   else if(ev.key==='ArrowLeft')move(-1);
 });
 function loadCert(id){
   const c=CERTS.find(x=>x.id===id)||CERTS[0];
-  lsStop();clearInterval(tick);
+  lsStop();thStop();clearInterval(tick);
   $('#card').innerHTML='<div class="loading">'+esc(c.name)+' 문제를 불러오는 중…</div>';
-  return getJSON(c.file).then(d=>{
+  return Promise.all([getJSON(c.file),c.notes?getJSON(c.notes).catch(()=>[]):Promise.resolve([])]).then(([d,nt])=>{
+    NOTES=nt||[];
     CERT=c;CID=c.id;G.set('cert',CID);
     SUBS=c.subjects||[];SN={};for(const s of SUBS)SN[s.code]=s.name;
     Q=d;byId={};for(const q of Q)byId[q.id]=q;
-    rec=store.get('rec',{});stars=store.get('stars',{});
+    rec=store.get('rec',{});stars=store.get('stars',{});TH.i=store.get('th_i',0);
     st={mode:st.mode==='exam'?'study':st.mode,sub:'all',freq:0,topic:'',idx:store.get('idx',{}),picked:null,exam:null,keep:null};
     const ex=store.get('exam',null);if(ex&&ex.qs&&ex.qs.every(i=>byId[i]))st.exam=ex;
     LS.i=store.get('ls_i',0);
