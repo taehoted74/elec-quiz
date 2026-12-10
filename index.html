@@ -113,6 +113,7 @@ aside{display:grid;gap:16px}
 .th li.on{background:var(--soft,rgba(31,95,191,.10));border-radius:6px;margin-left:-.3em;padding-left:.3em}
 .thtime{height:4px;background:var(--line);border-radius:2px;margin-top:10px;overflow:hidden}.thtime i{display:block;height:100%;width:0;background:var(--green)}
 .lsopt{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 14px;margin-top:16px}
+.lsol{margin:10px 0 0;padding-left:1.6em;font-size:16px;font-weight:400;color:var(--mute)}.lsol li{margin:3px 0}.lsol li.on{color:var(--ok,#2f9a3e);font-weight:700}
 .lsopt label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 .lsopt select{width:100%}
 .lsfull{grid-column:1/-1}.lsv{display:flex;gap:6px}.lsv select{flex:1;min-width:0}.lsv button{white-space:nowrap;padding:4px 10px;font-size:13px}
@@ -278,7 +279,7 @@ function render(){
 
 /* 듣기 모드: 브라우저 음성 합성(Web Speech API) */
 const SY=window.speechSynthesis;
-const LS={on:false,i:0,order:G.get('ls_order','freq'),rate:G.get('ls_rate',1),gap:G.get('ls_gap',3),src:G.get('ls_src','all'),list:[],tok:0,phase:'',voice:null};
+const LS={on:false,i:0,order:G.get('ls_order','freq'),rate:G.get('ls_rate',1),gap:G.get('ls_gap',3),src:G.get('ls_src','all'),opt:G.get('ls_opt',1),list:[],tok:0,phase:'',voice:null};
 function koVoices(){if(!SY)return[];const a=SY.getVoices(),k=a.filter(x=>/^ko/i.test(x.lang));return k.length?k:a}
 function pickVoice(){if(!SY)return;const v=koVoices(),saved=G.get('ls_voice','');LS.voice=(saved&&v.find(x=>x.name===saved))||v.find(x=>/google|yuna|heami|sunhi|natural/i.test(x.name))||v[0]||null;fillVoices()}
 function fillVoices(){const el=document.getElementById('lsvoice');if(!el)return;const v=koVoices();
@@ -324,9 +325,11 @@ async function lsLoop(){
     const q=LS.list[LS.i];
     LS.phase='q';lsShow();
     await say(q.q,tok);
+    const os=opts(q),ai=os.indexOf(q.a);
+    if(LS.opt){for(let k=0;k<os.length;k++){if(tok!==LS.tok)return;await wait(300,tok);await say((k+1)+'번, '+os[k]+'.',tok)}}
     LS.phase='think';lsShow();await wait(LS.gap*1000,tok);
     LS.phase='a';lsShow();
-    await say('정답. '+q.a+'.',tok);await wait(500,tok);
+    await say('정답. '+(LS.opt?(ai+1)+'번, ':'')+q.a+'.',tok);await wait(500,tok);
     await say(q.e,tok);await wait(1500,tok);
     if(tok!==LS.tok)return;
     LS.i=(LS.i+1)%LS.list.length;store.set('ls_i',LS.i);
@@ -336,7 +339,7 @@ function lsStop(){LS.on=false;LS.tok++;if(SY)SY.cancel();lock(false)}
 function lsShow(){
   const box=$('#lsnow');if(!box)return;
   const q=LS.list[LS.i];if(!q){box.innerHTML='<small>들을 문제가 없습니다</small>조건을 바꿔 주세요.';return}
-  box.innerHTML='<small>'+(LS.i+1)+' / '+LS.list.length+' · '+esc(SN[q.s]||'')+' · '+esc(q.t)+' · '+'★'.repeat(q.f)+'</small>'+esc(q.q)+(LS.phase==='a'?'<div style="margin-top:12px"><span class="ans">정답: '+esc(q.a)+'</span><div style="font-size:16px;font-weight:400;margin-top:6px;color:var(--mute)">'+esc(q.e)+'</div></div>':LS.phase==='think'?'<div style="margin-top:12px;color:var(--mute);font-size:16px">생각해 보세요…</div>':'');
+  box.innerHTML='<small>'+(LS.i+1)+' / '+LS.list.length+' · '+esc(SN[q.s]||'')+' · '+esc(q.t)+' · '+'★'.repeat(q.f)+'</small>'+esc(q.q)+(LS.opt?'<ol class="lsol">'+opts(q).map(o=>'<li'+(LS.phase==='a'&&o===q.a?' class="on"':'')+'>'+esc(o)+'</li>').join('')+'</ol>':'')+(LS.phase==='a'?'<div style="margin-top:12px"><span class="ans">정답: '+(LS.opt?(opts(q).indexOf(q.a)+1)+'번 ':'')+esc(q.a)+'</span><div style="font-size:16px;font-weight:400;margin-top:6px;color:var(--mute)">'+esc(q.e)+'</div></div>':LS.phase==='think'?'<div style="margin-top:12px;color:var(--mute);font-size:16px">생각해 보세요…</div>':'');
   $('#lsbar').style.width=((LS.i+1)/LS.list.length*100)+'%';
   $('#lsplay').textContent=LS.on?'❚❚ 일시정지':'▶ 재생';
 }
@@ -350,6 +353,7 @@ function renderListen(){
   '<div class="lsopt"><label>읽는 속도'+o('lsrate',LS.rate,[[0.8,'느리게 0.8배'],[1,'보통 1배'],[1.2,'빠르게 1.2배'],[1.4,'1.4배'],[1.5,'1.5배'],[2,'아주 빠르게 2배']])+'</label>'+
   '<label class="lsfull">음성<span class="lsv"><select id="lsvoice"></select><button id="lstest" type="button">미리 듣기</button></span></label>'+
   '<label>정답 전 생각할 시간'+o('lsgap',LS.gap,[[0,'바로 정답'],[3,'3초'],[5,'5초'],[8,'8초']])+'</label>'+
+  '<label>보기 읽기'+o('lsoptread',LS.opt,[[1,'1~4번 보기도 읽기'],[0,'문제만 읽기']])+'</label>'+
   '<label>순서'+o('lsorder',LS.order,[['freq','빈출도 높은 순'],['mix','무작위']])+'</label>'+
   '<label>범위'+o('lssrc',LS.src,[['all','선택한 과목 전체'],['wrong','오답만'],['star','별표만']])+'</label></div>'+
   '<div class="warn">운전 중에는 화면을 보거나 조작하지 마세요. 출발 전에 재생을 눌러 두면 끝까지 이어서 읽고 처음으로 돌아갑니다. 휴대폰 화면이 꺼지거나 다른 앱으로 넘어가면 읽기가 멈출 수 있으니 화면을 켠 채 거치대에 두세요.</div></div>';
@@ -363,6 +367,7 @@ function renderListen(){
   $('#lsvoice').onchange=e=>{const v=koVoices().find(x=>x.name===e.target.value);if(v){LS.voice=v;G.set('ls_voice',v.name)}};
   $('#lstest').onclick=()=>{if(LS.on)return;SY.cancel();const u=new SpeechSynthesisUtterance('안녕하세요. 이 음성으로 문제를 읽어 드립니다.');u.lang='ko-KR';if(LS.voice)u.voice=LS.voice;u.rate=LS.rate;SY.speak(u)};
   $('#lsgap').onchange=e=>{LS.gap=+e.target.value;G.set('ls_gap',LS.gap)};
+  $('#lsoptread').onchange=e=>{LS.opt=+e.target.value;G.set('ls_opt',LS.opt);lsShow()};
   $('#lsorder').onchange=e=>{LS.order=e.target.value;G.set('ls_order',LS.order);re()};
   $('#lssrc').onchange=e=>{LS.src=e.target.value;G.set('ls_src',LS.src);re()};
 }
