@@ -143,6 +143,29 @@ aside{display:grid;gap:16px}
 .citem[aria-pressed=true]{border-color:var(--blue);background:var(--blueSoft)}
 .tip{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}.tip div{margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--blueSoft);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.tip button{min-height:40px;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:8px;padding:0 14px;cursor:pointer}.tip .x{background:none;color:var(--blue)}
 @media(max-width:600px){.cert{font-size:14px}.gear{padding:0 10px}}
+.today{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer;background:var(--panel);font-size:14px;min-height:44px}
+.today b{font-size:15px}.today .tb{flex:1 1 90px;max-width:160px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.today .tb i{display:block;height:100%;background:var(--green)}.today .go{margin-left:auto;color:var(--blue)}
+.today[hidden]{display:none}.tdwrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 12px}
+.plan{padding:20px;display:grid;gap:26px}
+.plan h3{font-size:16px;margin:0 0 10px}.plan h3 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
+.pgoal{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
+.pgoal label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.pgoal input{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;font:inherit;font-size:16px;width:11em}
+.dday{font-size:clamp(34px,6vw,46px);font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pbar{height:14px;border-radius:7px;background:var(--panel);overflow:hidden;margin:8px 0 6px}.pbar i{display:block;height:100%;background:var(--green)}
+.recs{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.recs button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 14px;min-height:48px;cursor:pointer}
+.recs button span{margin-left:auto;color:var(--blue);white-space:nowrap}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3px;max-width:420px}
+.heat i{aspect-ratio:1;border-radius:3px;background:var(--panel)}.heat i.l1{background:color-mix(in srgb,var(--green) 30%,var(--panel))}.heat i.l2{background:color-mix(in srgb,var(--green) 55%,var(--panel))}.heat i.l3{background:color-mix(in srgb,var(--green) 80%,var(--panel))}.heat i.l4{background:var(--green)}.heat i.td{outline:2px solid var(--ink);outline-offset:-1px}
+.hleg{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--mute);margin-top:6px}.hleg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.trend svg{width:100%;height:auto;display:block}.trend .pt:hover{r:7}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.badge{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mute)}.badge b{display:block;font-size:15px;color:var(--ink)}
+.badge.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 12%,var(--bg))}.badge:not(.on){opacity:.6}
+.bk{display:flex;flex-wrap:wrap;gap:8px}.bk button,.bk label{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;display:inline-flex;align-items:center;font-size:15px}
+@media(max-width:600px){.recs small{display:none}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;z-index:30;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:90vw}
 </style>
 </head>
 <body>
@@ -166,6 +189,7 @@ aside{display:grid;gap:16px}
 <button data-m="wrong" aria-pressed="false">오답노트</button>
 <button data-m="star" aria-pressed="false">별표</button>
 <button data-m="listen" aria-pressed="false">듣기</button>
+<button data-m="plan" aria-pressed="false">기록</button>
 </div>
 <div class="seg" id="subs" role="group" aria-label="과목"></div>
 <select id="freq" aria-label="빈출도">
@@ -175,6 +199,7 @@ aside{display:grid;gap:16px}
 </select>
 <select id="topic" aria-label="주제"><option value="">주제 전체</option></select>
 </div>
+<div class="tdwrap"><button class="today" id="today" hidden></button></div>
 <main>
 <section class="card" id="card" aria-live="polite"><div class="loading">문제를 불러오는 중…</div></section>
 <aside>
@@ -190,7 +215,7 @@ aside{display:grid;gap:16px}
 </div>
 <div class="box">
 <h2>사용법</h2>
-<p class="small" style="margin:0">숫자키 1–4로 고르고, → 또는 Enter로 다음 문제, ←로 이전 문제. 자격증 종목은 위쪽 ⚙ 설정에서 바꿉니다. 기록은 종목별로 이 기기에만 저장됩니다.</p>
+<p class="small" style="margin:0">숫자키 1–5로 고르고, → 또는 Enter로 다음 문제, ←로 이전 문제. 자격증 종목은 위쪽 ⚙ 설정에서 바꿉니다. 기록은 종목별로 이 기기에만 저장됩니다.</p>
 <a class="glink" href="guide.html" target="_blank" rel="noopener">설치·공유 안내</a>
 </div>
 </aside>
@@ -202,6 +227,7 @@ aside{display:grid;gap:16px}
 <div class="certs" id="certList"></div>
 <p class="small">다른 자격증 문제는 계속 추가할 예정입니다. 종목을 바꿔도 각 종목의 풀이 기록은 따로 보관됩니다.</p>
 <h3>기록</h3>
+<div class="bk"><button id="bkOut2" type="button">기록 백업 파일 저장</button><label>백업 파일 불러오기<input type="file" id="bkIn2" accept=".json,application/json" hidden></label></div>
 <button class="reset" id="reset">현재 종목 기록 초기화</button>
 <h3>정보</h3>
 <p class="small" style="margin-top:0">문제와 해설은 출제기준을 바탕으로 새로 쓴 학습용 자료입니다. 틀린 내용이 있으면 공식 수험서를 우선해 주세요. <a href="guide.html" target="_blank" rel="noopener">설치·공유 안내</a></p>
@@ -256,6 +282,7 @@ function render(){
   if(st.mode==='exam')return renderExam();
   if(st.mode==='listen')return renderListen();
   if(st.mode==='theory')return renderTheory();
+  if(st.mode==='plan')return renderPlan();
   const l=list(),c=$('#card');
   if(!l.length){
     c.innerHTML='<div class="empty">'+(st.mode==='wrong'?'오답이 없습니다. 학습 모드에서 문제를 풀면 틀린 문제가 여기에 모입니다.':st.mode==='star'?'별표한 문제가 없습니다. 문제 카드 오른쪽 위 ☆를 눌러 모아 보세요.':'조건에 맞는 문제가 없습니다.')+'</div>';return;
@@ -332,6 +359,7 @@ async function lsLoop(){
     await say('정답. '+(LS.opt?(ai+1)+'번, ':'')+q.a+'.',tok);await wait(500,tok);
     await say(q.e,tok);await wait(1500,tok);
     if(tok!==LS.tok)return;
+    logAdd({ls:1});
     LS.i=(LS.i+1)%LS.list.length;store.set('ls_i',LS.i);
   }
 }
@@ -393,6 +421,7 @@ async function thLoop(){
       TH.k=-1;thShow()}
     TH.t0=Date.now();TH.ms=TH.gap*1000;thTimer();await wait(TH.ms,tok);TH.ms=0;
     if(tok!==LS.tok)return;
+    logAdd({th:1});
     TH.i=(TH.i+1)%TH.list.length;store.set('th_i',TH.i);
   }
 }
@@ -422,7 +451,7 @@ function choose(k){
   if(st.picked!==null)return;
   const l=list(),q=l[st.idx[key()]||0],good=opts(q)[k]===q.a;
   const r=rec[q.id]||{c:0,w:0,last:1};if(good)r.c++;else r.w++;r.last=good?1:0;rec[q.id]=r;
-  st.picked=k;st.keep=q.id;save();render();side();
+  st.picked=k;st.keep=q.id;save();logAdd({n:1,c:good?1:0});render();side();
 }
 function move(d){
   if(st.mode==='exam'){const e=st.exam;if(!e)return;e.i=Math.max(0,Math.min(e.qs.length-1,e.i+d));renderExam();return}
@@ -490,7 +519,12 @@ function renderExam(){
 function finish(){
   const e=st.exam;clearInterval(tick);e.done=true;e.view='';
   e.qs.forEach((id,i)=>{const q=byId[id],good=e.ans[i]!==null&&opts(q,e.salt)[e.ans[i]]===q.a;const r=rec[id]||{c:0,w:0,last:1};if(good)r.c++;else r.w++;r.last=good?1:0;rec[id]=r});
-  save();store.set('exam',e);renderExam();side();
+  save();store.set('exam',e);
+  const P=examPlan(),qs=e.qs.map(id=>byId[id]),ok=qs.map((q,i)=>e.ans[i]!==null&&opts(q,e.salt)[e.ans[i]]===q.a),score=Math.round(ok.filter(Boolean).length/qs.length*100);
+  const sub=SUBS.map(s=>{const ix=qs.map((q,i)=>q.s===s.code?i:-1).filter(i=>i>=0);return [s.code,ix.length?Math.round(ix.filter(i=>ok[i]).length/ix.length*100):0]});
+  const pass=score>=P.pass&&!(P.cut&&sub.some(x=>x[1]<P.cut));
+  EXH.push({d:today(),s:score,p:pass?1:0,sub});store.set('exh',EXH);
+  logAdd({n:e.ans.filter(x=>x!==null).length,c:ok.filter(Boolean).length,ex:1});renderExam();side();
 }
 function side(){
   $('#meters').innerHTML=SUBS.map(s=>{
@@ -503,11 +537,139 @@ function side(){
   $('#weak').querySelectorAll('button').forEach(b=>b.onclick=()=>{const q=Q.find(x=>x.t===b.dataset.t);setMode('study');st.sub=q.s;press('#subs','s',q.s);fillTopics();st.topic=b.dataset.t;$('#topic').value=st.topic;st.picked=null;render()});
 }
 function press(g,a,v){document.querySelectorAll(g+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[a]===v))}
-function setMode(m){if(st.mode==='listen'&&m!=='listen')lsStop();if(st.mode==='theory'&&m!=='theory')thStop();st.mode=m;st.picked=null;st.keep=null;press('#modes','m',m);const f=m==='exam';$('#subs').style.display=f?'none':'';['#freq','#topic'].forEach(s=>$(s).style.display=f||m==='theory'?'none':'')}
+function setMode(m){if(st.mode==='listen'&&m!=='listen')lsStop();if(st.mode==='theory'&&m!=='theory')thStop();st.mode=m;st.picked=null;st.keep=null;press('#modes','m',m);const f=m==='exam'||m==='plan';$('#subs').style.display=f?'none':'';['#freq','#topic'].forEach(s=>$(s).style.display=f||m==='theory'?'none':'');todayBar()}
 $('#modes').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;clearInterval(tick);setMode(b.dataset.m);render()};
 $('#subs').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(st.mode==='listen'){lsStop();LS.i=0}if(st.mode==='theory'){thStop();TH.i=0}st.sub=b.dataset.s;press('#subs','s',st.sub);fillTopics();st.picked=null;render()};
 $('#freq').onchange=ev=>{if(st.mode==='listen'){lsStop();LS.i=0}st.freq=+ev.target.value;st.picked=null;render()};
 $('#topic').onchange=ev=>{if(st.mode==='listen'){lsStop();LS.i=0}st.topic=ev.target.value;st.picked=null;render()};
+/* 기록: 날짜별 학습량(log), 시험일·하루 목표(goal), 모의고사 이력(exh), 배지(badge) — 종목별로 저장 */
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dkey(new Date());
+const addDay=(k,n)=>{const d=new Date(k+'T00:00');d.setDate(d.getDate()+n);return dkey(d)};
+let LOG={},GOAL={},EXH=[],BADGE={};
+function logLoad(){LOG=store.get('log',{});GOAL=store.get('goal',{});EXH=store.get('exh',[]);BADGE=store.get('badge',{})}
+function daysLeft(){if(!GOAL.date)return null;return Math.round((new Date(GOAL.date+'T00:00')-new Date(today()+'T00:00'))/864e5)}
+function mastered(q){return rec[q.id]&&rec[q.id].last===1}
+function remain(){return Q.filter(q=>!mastered(q)).length}
+/* 아직 못 맞힌 문항을 시험 3일 전까지 끝내는 양. 다 맞혔거나 시험일이 없으면 복습량 20문항 */
+function autoTarget(){const d=daysLeft(),r=remain();if(d===null||d<=0||!r)return 20;return Math.max(20,Math.ceil(r/Math.max(1,d-3)))}
+function target(){return GOAL.daily||autoTarget()}
+function dayGoal(k){const d=LOG[k];return k===today()?target():(d&&d.g)||20}
+function logAdd(v){const t=today(),d=LOG[t]||(LOG[t]={n:0,c:0,ls:0,th:0,ex:0});for(const k in v)d[k]=(d[k]||0)+v[k];d.g=target();store.set('log',LOG);todayBar();checkBadges()}
+function met(k){const d=LOG[k];return !!d&&d.n>=dayGoal(k)}
+function streak(){let k=today(),n=0;if(!met(k))k=addDay(k,-1);while(met(k)){n++;k=addDay(k,-1)}return n}
+function bestStreak(){const ks=Object.keys(LOG).sort();let b=0,c=0,prev='';for(const k of ks){if(!met(k)){c=0;prev=k;continue}c=prev&&addDay(prev,1)===k&&c?c+1:1;b=Math.max(b,c);prev=k}return b}
+function sumLog(k,days){const t=today();let s=0;for(const [d,v] of Object.entries(LOG))if(!days||d>addDay(t,-days))s+=v[k]||0;return s}
+function todayBar(){
+  const b=$('#today');if(!b)return;if(!CERT||st.mode==='plan'){b.hidden=true;return}
+  const d=LOG[today()]||{n:0},g=target(),dl=daysLeft(),s=streak();
+  b.hidden=false;
+  b.innerHTML=(dl!==null&&dl>=0?'<b>D-'+(dl||'Day')+'</b>':'')+'<span>오늘 '+d.n+' / '+g+'문항</span><span class="tb" aria-hidden="true"><i style="width:'+Math.min(100,d.n/g*100)+'%"></i></span>'+(d.n>=g?'<span>✅ 목표 달성</span>':'')+(s?'<span>🔥 '+s+'일 연속</span>':'')+'<span class="go">'+(GOAL.date?'기록 보기 ›':'시험일 정하기 ›')+'</span>';
+}
+$('#today').onclick=()=>{setMode('plan');render()};
+const BADGES=[
+  ['first','첫걸음','첫 문제 풀기'],['day50','하루 50문항','하루에 50문항 풀기'],['day100','하루 100문항','하루에 100문항 풀기'],
+  ['q500','누적 500','누적 500문항 풀기'],['q2000','누적 2,000','누적 2,000문항 풀기'],
+  ['s3','3일 연속','하루 목표 3일 연속 달성'],['s7','일주일 연속','하루 목표 7일 연속 달성'],['s30','한 달 연속','하루 목표 30일 연속 달성'],
+  ['exam1','첫 모의고사','모의고사 1회 제출'],['pass','첫 합격','모의고사 합격 기준 넘기'],['pass3','3연속 합격','모의고사 3회 연속 합격'],['s80','80점 돌파','모의고사 80점 이상'],
+  ['f3','최빈출 정복','★★★ 문제를 모두 맞히기'],['half','반환점','전체 문항의 절반 맞히기'],['all','완주','모든 문항을 한 번 이상 맞히기'],
+  ['zero','오답 제로','100문항 이상 풀고 오답노트 비우기'],['ls100','귀로 100문항','듣기로 100문항 듣기'],['th','이론 한 바퀴','이론 카드 수만큼 넘겨 보기']
+];
+function badgeTest(){
+  const R=Object.values(rec),tot=R.reduce((a,r)=>a+r.c+r.w,0),m=Q.filter(mastered).length,f3=Q.filter(q=>q.f===3),bs=Math.max(streak(),bestStreak()),dayMax=Math.max(0,...Object.values(LOG).map(d=>d.n||0));
+  const l3=EXH.slice(-3);
+  return {first:tot>0,day50:dayMax>=50,day100:dayMax>=100,q500:tot>=500,q2000:tot>=2000,s3:bs>=3,s7:bs>=7,s30:bs>=30,
+    exam1:EXH.length>0,pass:EXH.some(x=>x.p),pass3:l3.length===3&&l3.every(x=>x.p),s80:EXH.some(x=>x.s>=80),
+    f3:f3.length>0&&f3.every(mastered),half:m>=Q.length/2,all:Q.length>0&&m===Q.length,
+    zero:tot>=100&&!R.some(r=>r.last===0),ls100:sumLog('ls')>=100,th:NOTES.length>0&&sumLog('th')>=NOTES.length};
+}
+let toastT=null;
+function toast(msg){let t=$('#toastEl');if(!t){t=document.createElement('div');t.id='toastEl';t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},3500)}
+function checkBadges(quiet){
+  if(!CERT)return;const ok=badgeTest(),got=[];
+  for(const [id,name] of BADGES)if(ok[id]&&!BADGE[id]){BADGE[id]=today();got.push(name)}
+  if(got.length){store.set('badge',BADGE);if(!quiet)toast('🏅 배지 획득: '+got.join(', '))}
+}
+function heatHTML(){
+  const W=16,t=today(),dow=(new Date(t+'T00:00').getDay()+6)%7,start=addDay(t,-(W-1)*7-dow);let h='';
+  for(let i=0;i<W*7;i++){const k=addDay(start,i);if(k>t){h+='<i style="visibility:hidden"></i>';continue}
+    const d=LOG[k],n=d?d.n:0,g=dayGoal(k),l=!n?0:n<g/2?1:n<g?2:n<g*2?3:4;
+    h+='<i class="l'+l+(k===t?' td':'')+'" title="'+k+' · '+n+'문항'+(d&&d.ls?' · 듣기 '+d.ls:'')+(n>=g?' · 목표 달성':'')+'"></i>'}
+  return '<div class="heat" style="grid-template-columns:repeat('+W+',1fr)" role="img" aria-label="최근 16주 학습량 달력">'+h+'</div><div class="hleg">적음<i style="background:var(--panel)"></i><i class="l1" style="background:color-mix(in srgb,var(--green) 30%,var(--panel))"></i><i style="background:color-mix(in srgb,var(--green) 55%,var(--panel))"></i><i style="background:color-mix(in srgb,var(--green) 80%,var(--panel))"></i><i style="background:var(--green)"></i>많음 · 진한 두 칸이 목표 달성</div>';
+}
+function trendHTML(){
+  const P=examPlan(),L=EXH.slice(-20);if(!L.length)return '<p class="small" style="margin:0">아직 제출한 모의고사가 없습니다. 모의고사를 보면 점수가 여기에 쌓입니다.</p>';
+  const w=600,h=200,l=34,r=12,tp=12,b=26,X=i=>L.length<2?(l+w-r)/2:l+i*(w-l-r)/(L.length-1),Y=v=>tp+(100-v)*(h-tp-b)/100;
+  let s='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="최근 모의고사 점수 추이">';
+  for(const v of[0,50,100])s+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(l-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" fill="var(--mute)">'+v+'</text>';
+  s+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+Y(P.pass)+'" y2="'+Y(P.pass)+'" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="'+(l+6)+'" y="'+(Y(P.pass)+15)+'" font-size="11" fill="var(--mute)">합격선 '+P.pass+'점</text>';
+  if(L.length>1)s+='<polyline fill="none" stroke="var(--blue)" stroke-width="2" stroke-linejoin="round" points="'+L.map((x,i)=>X(i)+','+Y(x.s)).join(' ')+'"/>';
+  L.forEach((x,i)=>{s+='<circle class="pt" cx="'+X(i)+'" cy="'+Y(x.s)+'" r="5" fill="var(--blue)" stroke="var(--bg)" stroke-width="2"><title>'+x.d+' · '+x.s+'점 · '+(x.p?'합격':'불합격')+'</title></circle>'});
+  const last=L[L.length-1];s+='<text x="'+X(L.length-1)+'" y="'+(Y(last.s)-10)+'" text-anchor="'+(L.length>1?'end':'middle')+'" font-size="12" font-weight="700" fill="var(--ink)">'+last.s+'점</text>';
+  s+='</svg>';
+  const avg=Math.round(L.slice(-3).reduce((a,x)=>a+x.s,0)/Math.min(3,L.length));
+  return s+'<p class="small">최근 '+Math.min(3,L.length)+'회 평균 '+avg+'점 · 지금까지 '+EXH.length+'회 중 합격 '+EXH.filter(x=>x.p).length+'회 · 점에 손가락이나 마우스를 대면 날짜와 점수가 보입니다.</p>';
+}
+function renderPlan(){
+  const c=$('#card'),t=today(),d=LOG[t]||{n:0,c:0,ls:0,th:0},g=target(),dl=daysLeft(),P=examPlan();
+  const ws=SUBS.map(s=>{const qs=Q.filter(q=>q.s===s.code),m=qs.filter(mastered).length;let cc=0,ww=0;for(const q of qs){const r=rec[q.id];if(r){cc+=r.c;ww+=r.w}}return {s,n:qs.length,m,p:qs.length?Math.round(m/qs.length*100):0,acc:cc+ww?Math.round(cc/(cc+ww)*100):null}});
+  const weak=ws.some(w=>w.m>0)?ws.slice().sort((a,b)=>a.p-b.p)[0]:null,wf=Q.reduce((a,q)=>a+q.f,0),wm=Q.filter(mastered).reduce((a,q)=>a+q.f,0),ready=wf?Math.round(wm/wf*100):0;
+  const lastEx=EXH[EXH.length-1],cutRisk=lastEx&&P.cut?lastEx.sub.filter(x=>x[1]<P.cut).map(x=>SN[x[0]]):[];
+  const wrongN=Q.filter(q=>rec[q.id]&&rec[q.id].last===0).length,sinceEx=lastEx?Math.round((new Date(t+'T00:00')-new Date(lastEx.d+'T00:00'))/864e5):null;
+  const recs=[];
+  if(d.n<g)recs.push(['study','','빈출순으로 '+(g-d.n)+'문항 더 풀기','오늘 목표까지']);
+  if(wrongN)recs.push(['wrong','','오답노트 '+wrongN+'문항 다시 풀기','틀린 문제부터']);
+  if(weak&&weak.p<100)recs.push(['study',weak.s.code,esc(weak.s.name)+' 집중 ('+weak.p+'% 맞힘)','가장 약한 과목']);
+  if(cutRisk.length)recs.push(['study',SUBS.find(s=>s.name===cutRisk[0]).code,esc(cutRisk.join(', '))+' 과락 위험','지난 모의고사 '+P.cut+'점 미만']);
+  if(sinceEx===null||sinceEx>=7)recs.push(['exam','',sinceEx===null?'첫 모의고사 보기':'모의고사 '+sinceEx+'일 만에 보기','실전 감각']);
+  if(NOTES.length&&!d.th)recs.push(['theory','','이론 카드 훑어보기','틈날 때']);
+  const wk=sumLog('n',7),wd=Object.keys(LOG).filter(k=>k>addDay(t,-7)&&LOG[k].n).length;
+  let h='<div class="plan">';
+  h+='<section><h3>시험일과 하루 목표</h3><div class="pgoal">'+(dl!==null?'<div><div class="dday">'+(dl>0?'D-'+dl:dl===0?'D-Day':'시험 끝')+'</div><div class="small" style="margin:4px 0 0">'+esc(GOAL.date)+'</div></div>':'')+
+    '<label>시험일<input type="date" id="pgDate" value="'+esc(GOAL.date||'')+'" min="'+t+'"></label>'+
+    '<label>하루 목표(문항)<input type="number" id="pgDaily" inputmode="numeric" min="5" max="500" step="5" value="'+(GOAL.daily||'')+'" placeholder="자동 '+autoTarget()+'"></label></div>'+
+    '<p class="small">'+(GOAL.daily?'직접 정한 목표입니다. 칸을 비우면 자동 계산으로 돌아갑니다.':dl!==null&&dl>0?'아직 못 맞힌 '+remain()+'문항을 시험 3일 전까지 끝내도록 매일 '+autoTarget()+'문항을 권합니다. 마지막 3일은 모의고사와 오답 복습용입니다.':'시험일을 넣으면 남은 문항과 남은 날짜로 하루 권장량을 계산합니다. 지금은 기본 20문항입니다.')+' 공식 시험 일정은 큐넷(q-net.or.kr)에서 확인하세요.</p></section>';
+  h+='<section><h3>오늘 '+(d.n>=g?'<small>✅ 목표 달성</small>':'<small>'+(g-d.n)+'문항 남음</small>')+'</h3><div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="'+g+'" aria-valuenow="'+d.n+'"><i style="width:'+Math.min(100,d.n/g*100)+'%"></i></div>'+
+    '<div class="grid3"><div>푼 문항<b>'+d.n+' / '+g+'</b></div><div>정답률<b>'+(d.n?Math.round(d.c/d.n*100)+'%':'–')+'</b></div><div>듣기<b>'+(d.ls||0)+'문항</b></div><div>이론 카드<b>'+(d.th||0)+'장</b></div></div></section>';
+  if(recs.length)h+='<section><h3>오늘 추천 학습</h3><ul class="recs">'+recs.slice(0,4).map(([m,s,a,b])=>'<li><button data-m="'+m+'" data-s="'+s+'"><b>'+a+'</b><small style="color:var(--mute)">'+b+'</small><span>시작 ›</span></button></li>').join('')+'</ul></section>';
+  h+='<section><h3>꾸준함</h3><div class="grid3"><div>연속 달성<b>🔥 '+streak()+'일</b></div><div>최고 기록<b>'+bestStreak()+'일</b></div><div>최근 7일<b>'+wk+'문항</b></div><div>공부한 날<b>'+wd+' / 7일</b></div></div></section>';
+  h+='<section><h3>학습 달력 <small>최근 16주 · 칸에 대면 날짜와 문항 수</small></h3>'+heatHTML()+'</section>';
+  h+='<section><h3>과목별 숙련도 <small>한 번 이상 맞힌 문항 비율</small></h3>'+ws.map(w=>'<div class="meter"><div class="row"><span>'+esc(w.s.name)+(w===weak&&w.p<100?' <b style="color:var(--brown)">· 보강 필요</b>':'')+'</span><span>'+w.m+' / '+w.n+' · '+w.p+'%'+(w.acc!==null?' · 정답률 '+w.acc+'%':'')+'</span></div><div class="track"><i class="c" style="width:'+w.p+'%"></i></div></div>').join('')+
+    '<p class="small">빈출도 가중 숙련도 <b>'+ready+'%</b> — ★★★ 문제를 ★ 문제보다 3배 무겁게 친 값입니다. 실제 시험 점수를 예측하는 값은 아니니 참고만 하세요.</p></section>';
+  h+='<section class="trend"><h3>모의고사 점수 추이</h3>'+trendHTML()+'</section>';
+  const nb=BADGES.filter(b=>BADGE[b[0]]).length;
+  h+='<section><h3>배지 <small>'+nb+' / '+BADGES.length+'개 획득</small></h3><div class="badges">'+BADGES.map(([id,n,dsc])=>'<div class="badge'+(BADGE[id]?' on':'')+'"><b>'+(BADGE[id]?'🏅 ':'🔒 ')+n+'</b>'+dsc+(BADGE[id]?'<br>'+BADGE[id]:'')+'</div>').join('')+'</div></section>';
+  h+='<section><h3>기록 백업</h3><p class="small" style="margin:0 0 10px">기록은 이 기기의 브라우저에만 저장됩니다. 휴대폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 저장해 두고, 새 기기에서 불러오세요. 모든 종목의 기록이 한 파일에 들어갑니다.</p><div class="bk"><button id="bkOut" type="button">백업 파일 저장</button><label>백업 파일 불러오기<input type="file" id="bkIn" accept=".json,application/json" hidden></label></div><p class="small" id="bkMsg" role="status"></p></section>';
+  h+='</div>';
+  c.innerHTML=h;
+  $('#pgDate').onchange=e=>{GOAL.date=e.target.value||undefined;if(!GOAL.date)delete GOAL.date;store.set('goal',GOAL);const L=LOG[t];if(L){L.g=target();store.set('log',LOG)}rePlan()};
+  $('#pgDaily').onchange=e=>{const v=Math.round(+e.target.value);if(v>=5)GOAL.daily=Math.min(500,v);else delete GOAL.daily;store.set('goal',GOAL);const L=LOG[t];if(L){L.g=target();store.set('log',LOG)}checkBadges();rePlan()};
+  c.querySelectorAll('.recs button').forEach(b=>b.onclick=()=>{setMode(b.dataset.m);if(b.dataset.s){st.sub=b.dataset.s;press('#subs','s',st.sub);fillTopics()}st.picked=null;render();window.scrollTo({top:0})});
+  $('#bkOut').onclick=bkOut;$('#bkIn').onchange=e=>bkIn(e,'#bkMsg');
+}
+/* 입력칸 change는 blur 중에 올 수 있어 다음 틱에 다시 그림 */
+function rePlan(){setTimeout(()=>{if(st.mode==='plan')renderPlan()},0)}
+/* 백업: js_로 시작하는 모든 저장값을 JSON 파일로 */
+function bkOut(){
+  const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('js_'))data[k]=localStorage.getItem(k)}
+  const blob=new Blob([JSON.stringify({app:'jangstudy',v:1,at:new Date().toISOString(),data})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='jangstudy-backup-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  const m=$('#bkMsg');if(m)m.textContent='백업 파일을 저장했습니다. 다운로드 폴더를 확인하세요. 저장되지 않으면 홈 화면에 설치한 앱이나 일반 브라우저에서 다시 눌러 주세요.';
+}
+let bkPending=null;
+function bkIn(e,msgSel){
+  const f=e.target.files&&e.target.files[0],m=$(msgSel);if(!f)return;
+  f.text().then(tx=>{const j=JSON.parse(tx);if(!j||j.app!=='jangstudy'||!j.data)throw 0;
+    bkPending=j;const n=Object.keys(j.data).length;
+    m.innerHTML=esc((j.at||'').slice(0,10))+'에 저장한 백업(항목 '+n+'개)입니다. 지금 이 기기의 기록은 백업 내용으로 바뀝니다. <button class="reset" id="bkGo" type="button">불러오기 확인</button>';
+    $('#bkGo').onclick=()=>{for(const [k,v] of Object.entries(bkPending.data))if(k.startsWith('js_'))try{localStorage.setItem(k,v)}catch(x){}bkPending=null;m.textContent='불러왔습니다.';closeSet();loadCert(G.get('cert',CID))};
+  }).catch(()=>{m.textContent='장쌤 공부방 백업 파일이 아닙니다.'});
+  e.target.value='';
+}
+$('#bkOut2').onclick=()=>{bkOut();toast('백업 파일을 저장했습니다.')};
+$('#bkIn2').onchange=e=>{let m=$('#bkMsg2');if(!m){m=document.createElement('p');m.className='small';m.id='bkMsg2';$('#bkIn2').closest('.bk').after(m)}bkIn(e,'#bkMsg2')};
+
 /* 설정 창 */
 function certList(){
   $('#certList').innerHTML=CERTS.map(c=>'<button class="citem" data-id="'+esc(c.id)+'" aria-pressed="'+(c.id===CID)+'"><b>'+esc(c.name)+' <span>'+esc(c.stage||'')+'</span></b><small>'+esc((c.subjects||[]).map(s=>s.name).join(' · '))+' · '+esc(c.count||'')+'문항</small></button>').join('');
@@ -517,7 +679,7 @@ function closeSet(){$('#modal').hidden=true}
 $('#gear').onclick=openSet;$('#certBtn').onclick=openSet;$('#close').onclick=closeSet;
 $('#modal').onclick=ev=>{if(ev.target.id==='modal')closeSet()};
 $('#certList').onclick=ev=>{const b=ev.target.closest('.citem');if(!b)return;if(b.dataset.id!==CID)loadCert(b.dataset.id);closeSet()};
-$('#reset').onclick=ev=>{const b=ev.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 '+CERT.name+' 기록이 모두 지워집니다';return}rec={};stars={};st.idx={};st.exam=null;store.set('exam',null);store.set('ls_i',0);save();b.dataset.sure='';b.textContent='현재 종목 기록 초기화';st.picked=null;render();side();closeSet()};
+$('#reset').onclick=ev=>{const b=ev.target;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 '+CERT.name+' 기록이 모두 지워집니다';return}rec={};stars={};st.idx={};LOG={};EXH=[];BADGE={};store.set('log',LOG);store.set('exh',EXH);store.set('badge',BADGE);st.exam=null;store.set('exam',null);store.set('ls_i',0);save();b.dataset.sure='';b.textContent='현재 종목 기록 초기화';st.picked=null;render();side();closeSet()};
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&!$('#modal').hidden){closeSet();return}
   if(st.mode==='theory'&&$('#modal').hidden&&ev.target.tagName!=='SELECT'&&(ev.key==='ArrowRight'||ev.key==='ArrowLeft')){const b=$(ev.key==='ArrowRight'?'#lsnext':'#lsprev');if(b)b.click();return}
@@ -535,14 +697,14 @@ function loadCert(id){
     CERT=c;CID=c.id;G.set('cert',CID);
     SUBS=c.subjects||[];SN={};for(const s of SUBS)SN[s.code]=s.name;
     Q=d;byId={};for(const q of Q)byId[q.id]=q;
-    rec=store.get('rec',{});stars=store.get('stars',{});TH.i=store.get('th_i',0);
+    rec=store.get('rec',{});stars=store.get('stars',{});logLoad();TH.i=store.get('th_i',0);
     st={mode:st.mode==='exam'?'study':st.mode,sub:'all',freq:0,topic:'',idx:store.get('idx',{}),picked:null,exam:null,keep:null};
     const ex=store.get('exam',null);if(ex&&ex.qs&&ex.qs.every(i=>byId[i]))st.exam=ex;
     LS.i=store.get('ls_i',0);
     $('#certName').textContent=c.name+' '+(c.stage||'');
     $('#sub').textContent=c.name+' '+(c.stage||'')+' '+Q.length+'문항을 빈출도 높은 순으로 정리했습니다. '+(c.note||'');
     document.title='장쌤 공부방 · '+c.name;
-    fillSubs();$('#freq').value='0';setMode(st.mode);fillTopics();render();side();
+    fillSubs();$('#freq').value='0';setMode(st.mode);fillTopics();render();side();checkBadges(true);
   }).catch(()=>{$('#card').innerHTML='<div class="empty">'+esc(c.name)+' 문제 파일을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고쳐 주세요.</div>'});
 }
 getJSON('data/certs.json').then(list=>{
