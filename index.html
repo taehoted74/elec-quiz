@@ -780,17 +780,30 @@ function sndBuild(k){
   }
   if(k==='cafe'){
     chain(loopSrc('brown'),filt('lowpass',220),gainN(.3),SND.out);
-    const mix=gainN(1),lp=filt('lowpass',1800);chain(mix,lp,SND.out);lp.connect(SND.verbIn);
-    for(let v=0;v<7;v++){
-      const os=c.createOscillator();os.type='sawtooth';const f0=pick([105,120,135,190,210,230,250])*rnd(.9,1.1);os.frequency.value=f0;os.start();SND.nodes.push(os);
-      const f1=filt('bandpass',500,6),f2=filt('bandpass',1500,8),g=gainN(0),p=panN(rnd(-.8,.8)),vg=gainN(rnd(.25,.6));
-      os.connect(f1);os.connect(f2);f1.connect(g);f2.connect(gainN(.6)).connect(g);chain(g,vg,p,mix);
-      const st={talk:Math.random()<.5,until:c.currentTime+rnd(1,4)};
-      gen(()=>rnd(.11,.24),t=>{if(t>st.until){st.talk=!st.talk;st.until=t+(st.talk?rnd(2,6):rnd(1,4))}
-        if(!st.talk){g.gain.setTargetAtTime(0,t,.05);return}
-        const [a,b]=pick(VOW);f1.frequency.setTargetAtTime(a*rnd(.9,1.1),t,.03);f2.frequency.setTargetAtTime(b*rnd(.9,1.1),t,.03);
-        os.frequency.setTargetAtTime(f0*rnd(.85,1.2),t,.05);g.gain.setTargetAtTime(rnd(.06,.14),t,.02);g.gain.setTargetAtTime(Math.random()<.25?0:.03,t+rnd(.07,.14),.03)});
+    /* 말소리: 음 높이가 문장 따라 내려가고 떨림·숨소리·자음이 섞인 목소리 10명을 멀리서 울리게 */
+    const mix=gainN(1),lp=filt('lowpass',1500),dry=gainN(.3),wet=gainN(1.1);chain(mix,lp,dry,SND.out);chain(lp,wet,SND.verbIn);
+    for(let v=0;v<10;v++){
+      const male=v%2===0,f0=(male?rnd(95,135):rnd(180,240));
+      const os=c.createOscillator();os.type='sawtooth';os.frequency.value=f0;os.start();SND.nodes.push(os);
+      const vib=c.createOscillator(),vd=gainN(f0*.012);vib.frequency.value=rnd(4.5,6);chain(vib,vd,os.frequency);vib.start();SND.nodes.push(vib);
+      const soft=filt('lowpass',male?900:1300,.5),F1=filt('bandpass',500,3.5),F2=filt('bandpass',1500,4.5),F3=filt('bandpass',2600,5),g3=gainN(.35),g2=gainN(.7),g=gainN(0);
+      chain(os,soft);soft.connect(F1);soft.connect(F2);soft.connect(F3);F1.connect(g);chain(F2,g2,g);chain(F3,g3,g);
+      chain(loopSrc('white'),filt('bandpass',1600,.8),gainN(.05),g);
+      chain(g,gainN(rnd(.2,.45)),panN(rnd(-.85,.85)),mix);
+      const st={talk:Math.random()<.5,until:c.currentTime+rnd(.5,4),p0:f0,k:0,n:1};
+      gen(()=>rnd(.13,.27),t=>{
+        if(t>st.until){st.talk=!st.talk;const len=st.talk?rnd(1.5,5):rnd(1,5);st.until=t+len;if(st.talk){st.p0=f0*rnd(1,1.18);st.k=0;st.n=Math.max(1,len/.2)}}
+        if(!st.talk){g.gain.setTargetAtTime(0,t,.06);return}
+        const pr=Math.min(1,st.k++/st.n),pitch=st.p0*(1-.18*pr)*rnd(.94,1.08)*(Math.random()<.1?1.15:1);
+        os.frequency.setTargetAtTime(pitch,t,.045);
+        const [a,b]=pick(VOW);F1.frequency.setTargetAtTime(a*(male?1:1.15)*rnd(.92,1.08),t,.035);F2.frequency.setTargetAtTime(b*(male?1:1.15)*rnd(.92,1.08),t,.035);
+        if(Math.random()<.4)burst(t,rnd(3000,6500),2,rnd(.02,.05),rnd(.01,.03),rnd(-.5,.5),mix);
+        if(Math.random()<.18){g.gain.setTargetAtTime(0,t,.03);return}
+        g.gain.setTargetAtTime(rnd(.06,.13),t+.01,.025);g.gain.setTargetAtTime(rnd(.01,.03),t+rnd(.09,.16),.035)});
     }
+    /* 멀리 섞인 웅성거림 */
+    const mur=gainN(.03);chain(loopSrc('pink'),filt('bandpass',550,.8),mur,mix);
+    gen(()=>rnd(.15,.3),t=>mur.gain.setTargetAtTime(rnd(.01,.07),t,.05));
     gen(()=>rnd(1.2,4),t=>clink(t,rnd(1800,3200),rnd(.03,.06),rnd(-.8,.8)));
     gen(()=>rnd(8,20),t=>{const f=rnd(2500,3500),p=rnd(-.6,.6);for(let i=0,n=Math.floor(rnd(4,9));i<n;i++)clink(t+i*rnd(.13,.2),f*rnd(.97,1.03),.02,p)});
     gen(()=>rnd(25,50),t=>{const s=c.createBufferSource();s.buffer=noise('pink');const g=gainN(0);chain(s,filt('highpass',2500),g,panN(rnd(-.6,.6)),SND.out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.5);g.gain.setValueAtTime(.08,t+2.5);g.gain.linearRampToValueAtTime(0,t+3.5);s.start(t,rnd(0,2));s.stop(t+3.6)});
