@@ -689,11 +689,16 @@ function bkIn(e,msgSel){
 $('#bkOut2').onclick=()=>{bkOut();toast('백업 파일을 저장했습니다.')};
 $('#bkIn2').onchange=e=>{let m=$('#bkMsg2');if(!m){m=document.createElement('p');m.className='small';m.id='bkMsg2';$('#bkIn2').closest('.bk').after(m)}bkIn(e,'#bkMsg2')};
 
-/* 집중 소리: Web Audio로 브라우저에서 직접 만드는 배경 소리(녹음 파일 없음, 오프라인에서도 동작) */
-const SNDS=[['white','백색 소음','고르게 쏴~'],['pink','잔잔한 소음','부드러운 쏴~'],['brown','깊은 저음','낮게 웅~'],['rain','빗소리','빗줄기와 빗방울'],['wave','파도','밀려왔다 빠지는 소리'],['stream','숲속 시냇물','물소리와 새소리'],['fire','모닥불','장작 타는 소리'],['cafe','카페','웅성거림과 잔 소리']];
-const SND={ctx:null,kind:'off',vol:G.get('snd_vol',0.5),out:null,duck:null,nodes:[],timers:[],buf:{}};
-function sndCtx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;SND.ctx=new C();SND.out=SND.ctx.createGain();SND.duck=SND.ctx.createGain();SND.out.connect(SND.duck);SND.duck.connect(SND.ctx.destination)}if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}
-/* 끝과 처음을 겹쳐 섞어 반복할 때 이음매 소리가 나지 않는 잡음 버퍼 */
+/* 집중 소리: Web Audio로 브라우저에서 직접 만드는 배경 소리(녹음 파일 없음, 오프라인에서도 동작)
+   바탕 잡음은 작게, 그 소리다운 사건(빗방울·물방울·새·장작·잔·말소리)은 미리 시간표를 짜서 또렷하게 냄 */
+const SNDS=[['white','백색 소음','고르게 쏴~'],['pink','잔잔한 소음','부드러운 쏴~'],['brown','깊은 저음','낮게 웅~'],['rain','빗소리','빗줄기와 빗방울'],['wave','파도','밀려왔다 부서지는 소리'],['stream','숲속 시냇물','졸졸 물소리와 새소리'],['fire','모닥불','타닥타닥 장작 소리'],['cafe','카페','웅성거림과 잔 소리']];
+const SND={ctx:null,kind:'off',vol:G.get('snd_vol',0.5),out:null,duck:null,verb:null,nodes:[],gens:[],timer:null,buf:{}};
+function sndGraph(c){SND.ctx=c;SND.buf={};const comp=c.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;SND.duck=c.createGain();SND.out=c.createGain();SND.out.gain.value=SND.vol*SND.vol;SND.out.connect(comp);comp.connect(SND.duck);SND.duck.connect(c.destination);SND.comp=comp;
+  /* 잔향: 짧게 사라지는 잡음을 임펄스 응답으로 */
+  const n=Math.floor(c.sampleRate*1.8),ir=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}
+  SND.verb=c.createConvolver();SND.verb.buffer=ir;SND.verbIn=c.createGain();SND.verbIn.gain.value=.6;SND.verbIn.connect(SND.verb);SND.verb.connect(SND.out)}
+function sndCtx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;sndGraph(new C())}if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}
+/* 끝과 처음을 겹쳐 섞어 반복할 때 이음매가 들리지 않는 잡음 버퍼 */
 function noise(type){
   if(SND.buf[type])return SND.buf[type];
   const c=SND.ctx,sr=c.sampleRate,n=sr*6,N=Math.floor(sr*0.5),b=c.createBuffer(2,n,sr);
@@ -707,44 +712,95 @@ function noise(type){
   }
   return SND.buf[type]=b;
 }
-function loopSrc(type){const s=SND.ctx.createBufferSource();s.buffer=noise(type);s.loop=true;s.start();SND.nodes.push(s);return s}
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+function loopSrc(type){const s=SND.ctx.createBufferSource();s.buffer=noise(type);s.loop=true;s.start(0,rnd(0,5));SND.nodes.push(s);return s}
 function filt(type,f,q){const x=SND.ctx.createBiquadFilter();x.type=type;x.frequency.value=f;if(q)x.Q.value=q;return x}
 function gainN(v){const g=SND.ctx.createGain();g.gain.value=v;return g}
+function panN(p){const c=SND.ctx;if(!c.createStereoPanner)return gainN(1);const x=c.createStereoPanner();x.pan.value=p;return x}
 function chain(...a){for(let i=0;i<a.length-1;i++)a[i].connect(a[i+1]);return a[a.length-1]}
-const rnd=(a,b)=>a+Math.random()*(b-a);
-function every(ms,fn){const t=setInterval(fn,ms);SND.timers.push(t)}
-/* 짧은 소리 하나: 잡음 조각(빗방울·장작) */
-function burst(f,q,len,vol,when){const c=SND.ctx,t=when||c.currentTime,s=c.createBufferSource();s.buffer=noise('white');const g=gainN(0);chain(s,filt('bandpass',f,q),g,SND.out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+len);s.start(t,rnd(0,5));s.stop(t+len+0.05)}
-/* 짧은 음: 새소리·잔 부딪힘 */
-function tone(f1,f2,len,vol,when,type){const c=SND.ctx,t=when||c.currentTime,o=c.createOscillator(),g=gainN(0);o.type=type||'sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+len*0.8);chain(o,g,SND.out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+len);o.start(t);o.stop(t+len+0.05)}
-function bird(){const c=SND.ctx,n=Math.floor(rnd(2,6)),base=rnd(2600,4200);let t=c.currentTime;for(let i=0;i<n;i++){tone(base*rnd(.9,1.1),base*rnd(1.2,1.5),rnd(.06,.14),rnd(.02,.05),t);t+=rnd(.09,.2)}}
+/* 사건 시간표: gap()초마다 fn(t)를 미리 예약. 실시간에는 1.5초 앞까지, 미리 듣기 렌더에는 전체 구간을 한 번에 */
+function gen(gap,fn){SND.gens.push({next:SND.ctx.currentTime+gap()*Math.random(),gap,fn})}
+function pump(until){for(const g of SND.gens){let k=0;while(g.next<until&&k++<500){g.fn(g.next);g.next+=Math.max(.002,g.gap())}}}
+/* 짧은 잡음 조각: 빗방울·장작 튀는 소리 */
+function burst(t,f,q,len,vol,pan,dest){const c=SND.ctx,s=c.createBufferSource();s.buffer=noise('white');const g=gainN(0);chain(s,filt('bandpass',f,q),g,panN(pan||0),dest||SND.out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.0015);g.gain.exponentialRampToValueAtTime(0.0001,t+len);s.start(t,rnd(0,5));s.stop(t+len+0.05)}
+/* 짧은 음: f1에서 f2로 미끄러지는 사인파(물방울·새) */
+function tone(t,f1,f2,len,vol,o){o=o||{};const c=SND.ctx,os=c.createOscillator(),g=gainN(0);os.type=o.type||'sine';os.frequency.setValueAtTime(f1,t);os.frequency.exponentialRampToValueAtTime(f2,t+len*(o.slide||.9));chain(os,g,panN(o.pan||0),o.dest||SND.out);if(o.verb)g.connect(SND.verbIn);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(o.att||.005));g.gain.exponentialRampToValueAtTime(0.0001,t+len);os.start(t);os.stop(t+len+0.05)}
+/* 물방울: 짧게 위로 올라가는 음 — 시냇물 '졸졸'의 정체 */
+function bubble(t,f,vol,pan){tone(t,f,f*rnd(1.6,2.6),rnd(.025,.07),vol,{pan,att:.003,slide:1})}
+/* 도자기 잔: 서로 배수가 아닌 여러 배음이 천천히 사라짐 */
+function clink(t,f,vol,pan){for(const [m,a,d] of [[1,1,.5],[2.32,.6,.35],[4.25,.35,.22],[6.63,.2,.15]])tone(t,f*m,f*m*1.002,d*rnd(.8,1.3),vol*a,{pan,att:.002,verb:1})}
+/* 새소리 몇 가지 유형 */
+function bird(t){const pan=rnd(-.8,.8),base=rnd(2400,4500),v=rnd(.08,.16),o={pan,verb:1,att:.008};const kind=Math.floor(rnd(0,4));
+  if(kind===0){let x=t;for(let i=0,n=Math.floor(rnd(3,7));i<n;i++){tone(x,base,base*rnd(1.2,1.5),rnd(.06,.11),v,o);x+=rnd(.1,.18)}}
+  else if(kind===1){let x=t;for(let i=0;i<Math.floor(rnd(8,16));i++){tone(x,base*1.1,base*.9,.035,v*.8,o);x+=.045}}
+  else if(kind===2){tone(t,base*.7,base*1.2,.35,v,o);tone(t+.45,base*1.2,base*.6,.4,v,o)}
+  else{let x=t;for(let i=0;i<3;i++){tone(x,base*1.3,base*.8,.12,v,o);x+=.14}tone(x+.05,base*.9,base*1.4,.3,v,o)}}
+/* 소리마다 체감 크기를 맞추는 배율 */
+const LV={white:.8,pink:.9,brown:.9,rain:1.7,wave:1.3,stream:3,fire:1.7,cafe:1.9};
+const outLv=()=>SND.vol*SND.vol*(LV[SND.kind]||1);
+const VOW=[[730,1090],[270,2290],[530,1840],[570,840],[300,870],[660,1720],[440,1020]];
 function sndBuild(k){
   const c=SND.ctx;
   if(k==='white')chain(loopSrc('white'),filt('lowpass',9000),gainN(.6),SND.out);
   if(k==='pink')chain(loopSrc('pink'),gainN(1),SND.out);
   if(k==='brown')chain(loopSrc('brown'),filt('lowpass',900),gainN(1),SND.out);
-  if(k==='rain'){chain(loopSrc('pink'),filt('highpass',300),filt('lowpass',7000),gainN(.9),SND.out);
-    chain(loopSrc('white'),filt('highpass',3000),gainN(.06),SND.out);
-    every(40,()=>{if(Math.random()<.5)burst(rnd(2500,7000),rnd(2,6),rnd(.01,.03),rnd(.02,.08))})}
-  if(k==='wave'){const g=gainN(.2);chain(loopSrc('brown'),filt('lowpass',700),g,SND.out);const h=gainN(.02);chain(loopSrc('pink'),filt('highpass',1200),h,SND.out);
-    const swell=()=>{const t=c.currentTime,up=rnd(2.5,4),dn=rnd(4,6.5),pk=rnd(.8,1.2);g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(pk,t+up);g.gain.linearRampToValueAtTime(.15,t+up+dn);
-      h.gain.cancelScheduledValues(t);h.gain.setValueAtTime(h.gain.value,t);h.gain.linearRampToValueAtTime(.02,t+up*.7);h.gain.linearRampToValueAtTime(.25*pk,t+up+.3);h.gain.linearRampToValueAtTime(.02,t+up+dn);
-      SND.timers.push(setTimeout(swell,(up+dn+rnd(0,1.5))*1000))};swell()}
-  if(k==='stream'){const f=filt('bandpass',1800,.7);chain(loopSrc('pink'),filt('highpass',400),f,gainN(1.6),SND.out);chain(loopSrc('brown'),filt('lowpass',400),gainN(.25),SND.out);
-    every(120,()=>{f.frequency.setTargetAtTime(rnd(1200,2800),c.currentTime,.08)});
-    every(500,()=>{if(Math.random()<.09)bird()})}
-  if(k==='fire'){const g=gainN(.6);chain(loopSrc('brown'),filt('lowpass',500),g,SND.out);chain(loopSrc('pink'),filt('bandpass',900,.6),gainN(.08),SND.out);
-    every(60,()=>{const r=Math.random();if(r<.18)burst(rnd(1500,5000),rnd(1,4),rnd(.004,.015),rnd(.08,.3));if(r<.012){let t=c.currentTime;for(let i=0;i<rnd(3,7);i++){t+=rnd(.01,.05);burst(rnd(2000,6000),2,.008,rnd(.1,.35),t)}}});
-    every(700,()=>{g.gain.setTargetAtTime(rnd(.45,.8),c.currentTime,.4)})}
-  if(k==='cafe'){chain(loopSrc('brown'),filt('lowpass',250),gainN(.35),SND.out);
-    for(let v=0;v<5;v++){const g=gainN(0),f=filt('bandpass',rnd(350,900),rnd(1.5,3));chain(loopSrc('pink'),f,g,SND.out);
-      every(Math.floor(rnd(140,220)),()=>{const t=c.currentTime,talk=Math.sin(t*rnd(.05,.12)+v)>-.2;g.gain.setTargetAtTime(talk?rnd(.15,.55):0.02,t,.05);f.frequency.setTargetAtTime(rnd(300,1000),t,.1)})}
-    every(800,()=>{const r=Math.random();if(r<.08){const f=rnd(2200,3600);tone(f,f*1.01,rnd(.3,.6),rnd(.015,.04),0,'triangle');if(Math.random()<.5)tone(f*1.5,f*1.5,.25,.012,c.currentTime+.08)}else if(r<.11)burst(rnd(600,1500),1,.12,.04)})}
+  if(k==='rain'){
+    const bed=gainN(.1);chain(loopSrc('pink'),filt('highpass',250),filt('lowpass',3000),bed,SND.out);chain(loopSrc('brown'),filt('lowpass',300),gainN(.3),SND.out);
+    gen(()=>rnd(.6,1.6),t=>bed.gain.linearRampToValueAtTime(rnd(.06,.14),t+1));
+    gen(()=>rnd(.004,.025),t=>burst(t,rnd(1200,5000),rnd(4,10),rnd(.015,.05),rnd(.15,.5),rnd(-.9,.9)));
+    gen(()=>rnd(.05,.25),t=>{const f=rnd(900,2200);tone(t,f,f*rnd(1.3,1.8),rnd(.02,.045),rnd(.08,.2),{pan:rnd(-.9,.9),att:.002,slide:1})});
+    gen(()=>rnd(.4,1.5),t=>{tone(t,rnd(2500,4000),rnd(1800,2600),.03,rnd(.06,.12),{pan:rnd(-.5,.5),att:.001})});
+  }
+  if(k==='wave'){
+    const lf=filt('lowpass',300),body=gainN(.05);chain(loopSrc('brown'),lf,body,SND.out);
+    const fz=gainN(0);chain(loopSrc('pink'),filt('highpass',1500),fz,SND.out);
+    chain(loopSrc('brown'),filt('lowpass',150),gainN(.15),SND.out);
+    gen(()=>rnd(7,11),t=>{const up=rnd(2.5,3.5),pk=rnd(.8,1.2),dn=rnd(3.5,5.5);
+      body.gain.setTargetAtTime(pk,t,up/3);lf.frequency.setTargetAtTime(rnd(1000,1600),t,up/3);
+      body.gain.setTargetAtTime(.04,t+up,dn/3);lf.frequency.setTargetAtTime(280,t+up,dn/3);
+      const s=c.createBufferSource();s.buffer=noise('pink');const g=gainN(0);chain(s,filt('lowpass',2500),g,SND.out);g.gain.setValueAtTime(0,t+up-.2);g.gain.linearRampToValueAtTime(pk*1.2,t+up);g.gain.exponentialRampToValueAtTime(.001,t+up+1.6);s.start(t+up-.2,rnd(0,4));s.stop(t+up+1.8);
+      fz.gain.setTargetAtTime(.35*pk,t+up+.2,.3);fz.gain.setTargetAtTime(0,t+up+1.2,dn/3);
+      for(let i=0;i<40;i++)burst(t+up+rnd(.3,dn),rnd(3000,7000),5,rnd(.01,.03),rnd(.01,.04),rnd(-.8,.8))});
+  }
+  if(k==='stream'){
+    chain(loopSrc('pink'),filt('bandpass',700,.8),gainN(.08),SND.out);
+    gen(()=>rnd(.012,.05),t=>bubble(t,rnd(450,1300),rnd(.06,.16),rnd(-.7,.7)));
+    gen(()=>rnd(.06,.25),t=>bubble(t,rnd(250,500),rnd(.08,.16),rnd(-.4,.4)));
+    gen(()=>rnd(1.5,5),t=>bird(t));
+    const wind=gainN(.02);chain(loopSrc('pink'),filt('bandpass',500,.8),wind,SND.out);
+    gen(()=>rnd(2,4),t=>wind.gain.linearRampToValueAtTime(rnd(.0,.08),t+2));
+  }
+  if(k==='fire'){
+    const roar=gainN(.3);chain(loopSrc('brown'),filt('lowpass',350),roar,SND.out);
+    gen(()=>rnd(.08,.2),t=>roar.gain.setTargetAtTime(rnd(.2,.45),t,.06));
+    gen(()=>rnd(.02,.18),t=>burst(t,rnd(2000,6500),rnd(1,4),rnd(.004,.012),rnd(.12,.45),rnd(-.6,.6)));
+    gen(()=>rnd(.6,2.5),t=>{let x=t;for(let i=0,n=Math.floor(rnd(4,10));i<n;i++){x+=rnd(.008,.05);burst(x,rnd(2500,7000),2,rnd(.004,.01),rnd(.15,.5),rnd(-.4,.4))}});
+    gen(()=>rnd(3,8),t=>{burst(t,rnd(700,1400),1,.05,.6,rnd(-.3,.3));burst(t+.003,5000,2,.01,.5)});
+    gen(()=>rnd(6,15),t=>{const s=c.createBufferSource();s.buffer=noise('pink');const g=gainN(0);chain(s,filt('highpass',3000),g,SND.out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.4);g.gain.linearRampToValueAtTime(0,t+1.6);s.start(t,rnd(0,4));s.stop(t+1.7)});
+  }
+  if(k==='cafe'){
+    chain(loopSrc('brown'),filt('lowpass',220),gainN(.3),SND.out);
+    const mix=gainN(1),lp=filt('lowpass',1800);chain(mix,lp,SND.out);lp.connect(SND.verbIn);
+    for(let v=0;v<7;v++){
+      const os=c.createOscillator();os.type='sawtooth';const f0=pick([105,120,135,190,210,230,250])*rnd(.9,1.1);os.frequency.value=f0;os.start();SND.nodes.push(os);
+      const f1=filt('bandpass',500,6),f2=filt('bandpass',1500,8),g=gainN(0),p=panN(rnd(-.8,.8)),vg=gainN(rnd(.25,.6));
+      os.connect(f1);os.connect(f2);f1.connect(g);f2.connect(gainN(.6)).connect(g);chain(g,vg,p,mix);
+      const st={talk:Math.random()<.5,until:c.currentTime+rnd(1,4)};
+      gen(()=>rnd(.11,.24),t=>{if(t>st.until){st.talk=!st.talk;st.until=t+(st.talk?rnd(2,6):rnd(1,4))}
+        if(!st.talk){g.gain.setTargetAtTime(0,t,.05);return}
+        const [a,b]=pick(VOW);f1.frequency.setTargetAtTime(a*rnd(.9,1.1),t,.03);f2.frequency.setTargetAtTime(b*rnd(.9,1.1),t,.03);
+        os.frequency.setTargetAtTime(f0*rnd(.85,1.2),t,.05);g.gain.setTargetAtTime(rnd(.06,.14),t,.02);g.gain.setTargetAtTime(Math.random()<.25?0:.03,t+rnd(.07,.14),.03)});
+    }
+    gen(()=>rnd(1.2,4),t=>clink(t,rnd(1800,3200),rnd(.03,.06),rnd(-.8,.8)));
+    gen(()=>rnd(8,20),t=>{const f=rnd(2500,3500),p=rnd(-.6,.6);for(let i=0,n=Math.floor(rnd(4,9));i<n;i++)clink(t+i*rnd(.13,.2),f*rnd(.97,1.03),.02,p)});
+    gen(()=>rnd(25,50),t=>{const s=c.createBufferSource();s.buffer=noise('pink');const g=gainN(0);chain(s,filt('highpass',2500),g,panN(rnd(-.6,.6)),SND.out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.08,t+.5);g.gain.setValueAtTime(.08,t+2.5);g.gain.linearRampToValueAtTime(0,t+3.5);s.start(t,rnd(0,2));s.stop(t+3.6)});
+  }
 }
-function sndStop(){for(const t of SND.timers){clearInterval(t);clearTimeout(t)}SND.timers=[];for(const n of SND.nodes)try{n.stop()}catch(e){}SND.nodes=[];if(SND.out)SND.out.disconnect();if(SND.ctx){SND.out=SND.ctx.createGain();SND.out.gain.value=SND.vol*SND.vol;SND.out.connect(SND.duck)}}
+function sndStop(){clearInterval(SND.timer);SND.timer=null;SND.gens=[];for(const n of SND.nodes)try{n.stop()}catch(e){}SND.nodes=[];
+  if(SND.ctx){/* 예약된 사건까지 끊으려고 출력 노드를 새로 만듦 */SND.out.disconnect();SND.verb.disconnect();SND.out=SND.ctx.createGain();SND.out.connect(SND.comp);SND.verb.connect(SND.out)}}
 function sndPlay(k){
   sndStop();SND.kind=k;G.set('snd_kind',k);
-  if(k!=='off'){if(!sndCtx()){SND.kind='off';sndUI();return}SND.out.gain.value=SND.vol*SND.vol;sndBuild(k)}
+  if(k!=='off'){if(!sndCtx()){SND.kind='off';sndUI();return}SND.out.gain.value=outLv();sndBuild(k);pump(SND.ctx.currentTime+1.5);SND.timer=setInterval(()=>pump(SND.ctx.currentTime+1.5),250)}
   sndUI();
 }
 /* 듣기·이론 읽기 중에는 소리를 낮춤 */
@@ -762,9 +818,9 @@ document.addEventListener('click',()=>sndOpen(false));
 $('#sndList').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;sndPlay(SND.kind===b.dataset.k?'off':b.dataset.k)};
 $('#sndOff').onclick=()=>sndPlay('off');
 $('#sndVol').value=Math.round(SND.vol*100);
-$('#sndVol').oninput=e=>{SND.vol=+e.target.value/100;G.set('snd_vol',SND.vol);if(SND.out)SND.out.gain.setTargetAtTime(SND.vol*SND.vol,SND.ctx.currentTime,.05)};
+$('#sndVol').oninput=e=>{SND.vol=+e.target.value/100;G.set('snd_vol',SND.vol);if(SND.out&&SND.ctx)SND.out.gain.setTargetAtTime(outLv(),SND.ctx.currentTime,.05)};
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#sndPop').hidden)sndOpen(false)});
-sndUI();window.__snd={SND,sndBuild,sndStop};
+sndUI();window.__snd={SND,sndBuild,sndStop,sndGraph,pump};
 
 /* 설정 창 */
 function certList(){
