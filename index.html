@@ -126,6 +126,12 @@ aside{display:grid;gap:16px}
 .brand{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .brand h1{margin-bottom:6px}
 .cert{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:4px 12px;min-height:36px;cursor:pointer;font-size:15px;font-weight:500}
+.hbtns{position:relative;display:flex;gap:8px;flex:none}
+.gear[aria-pressed=true]{border-color:var(--green);color:var(--green);font-weight:600}
+.sndpop{position:absolute;right:0;top:52px;z-index:15;width:min(360px,calc(100vw - 32px));background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 10px 32px rgba(0,0,0,.18)}
+.sndpop[hidden]{display:none}.sndh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.sndh .reset{margin:0}
+.sndl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sndl button{display:grid;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;min-height:52px;cursor:pointer}.sndl button small{color:var(--mute);font-size:12px}.sndl button[aria-pressed=true]{border-color:var(--green);background:var(--greenSoft)}
+.sndv{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mute);margin-top:12px}.sndv input{flex:1;accent-color:var(--green)}
 .gear{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;font-size:15px}
 .cert:focus-visible,.gear:focus-visible,.citem:focus-visible,.close:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .glink{display:inline-block;margin-top:10px;color:var(--blue);font-size:14px}
@@ -142,7 +148,7 @@ aside{display:grid;gap:16px}
 .citem small{color:var(--mute);font-size:13px}
 .citem[aria-pressed=true]{border-color:var(--blue);background:var(--blueSoft)}
 .tip{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}.tip div{margin-top:8px;padding:12px 14px;border-radius:12px;background:var(--blueSoft);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.tip button{min-height:40px;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:8px;padding:0 14px;cursor:pointer}.tip .x{background:none;color:var(--blue)}
-@media(max-width:600px){.cert{font-size:14px}.gear{padding:0 10px}}
+@media(max-width:600px){.cert{font-size:14px}.gear{padding:0 10px}.hbtns{gap:6px}}
 .today{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer;background:var(--panel);font-size:14px;min-height:44px}
 .today b{font-size:15px}.today .tb{flex:1 1 90px;max-width:160px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.today .tb i{display:block;height:100%;background:var(--green)}.today .go{margin-left:auto;color:var(--blue)}
 .today[hidden]{display:none}.tdwrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 12px}
@@ -176,7 +182,16 @@ aside{display:grid;gap:16px}
 <h1>장쌤 공부방</h1>
 <button class="cert" id="certBtn" aria-label="자격증 종목 바꾸기"><span id="certName">불러오는 중…</span><span aria-hidden="true">▾</span></button>
 </div>
+<div class="hbtns">
+<button class="gear" id="sndBtn" aria-haspopup="true" aria-expanded="false" aria-pressed="false">🎧 소리</button>
 <button class="gear" id="gear" aria-label="설정">⚙ 설정</button>
+<div class="sndpop" id="sndPop" hidden role="group" aria-label="집중 소리">
+<div class="sndh"><b>집중 소리</b><button class="reset" id="sndOff" type="button">끄기</button></div>
+<div class="sndl" id="sndList"></div>
+<label class="sndv">음량<input type="range" id="sndVol" min="0" max="100" step="1"></label>
+<p class="small">녹음 파일이 아니라 브라우저가 직접 만들어 내는 소리라 인터넷 없이도 나옵니다. 듣기·이론 읽기 중에는 소리를 낮춥니다. 휴대폰 화면이 꺼지면 멈출 수 있습니다.</p>
+</div>
+</div>
 </div>
 <p class="sub" id="sub"></p>
 </header>
@@ -673,6 +688,83 @@ function bkIn(e,msgSel){
 }
 $('#bkOut2').onclick=()=>{bkOut();toast('백업 파일을 저장했습니다.')};
 $('#bkIn2').onchange=e=>{let m=$('#bkMsg2');if(!m){m=document.createElement('p');m.className='small';m.id='bkMsg2';$('#bkIn2').closest('.bk').after(m)}bkIn(e,'#bkMsg2')};
+
+/* 집중 소리: Web Audio로 브라우저에서 직접 만드는 배경 소리(녹음 파일 없음, 오프라인에서도 동작) */
+const SNDS=[['white','백색 소음','고르게 쏴~'],['pink','잔잔한 소음','부드러운 쏴~'],['brown','깊은 저음','낮게 웅~'],['rain','빗소리','빗줄기와 빗방울'],['wave','파도','밀려왔다 빠지는 소리'],['stream','숲속 시냇물','물소리와 새소리'],['fire','모닥불','장작 타는 소리'],['cafe','카페','웅성거림과 잔 소리']];
+const SND={ctx:null,kind:'off',vol:G.get('snd_vol',0.5),out:null,duck:null,nodes:[],timers:[],buf:{}};
+function sndCtx(){if(!SND.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;SND.ctx=new C();SND.out=SND.ctx.createGain();SND.duck=SND.ctx.createGain();SND.out.connect(SND.duck);SND.duck.connect(SND.ctx.destination)}if(SND.ctx.state==='suspended')SND.ctx.resume();return SND.ctx}
+/* 끝과 처음을 겹쳐 섞어 반복할 때 이음매 소리가 나지 않는 잡음 버퍼 */
+function noise(type){
+  if(SND.buf[type])return SND.buf[type];
+  const c=SND.ctx,sr=c.sampleRate,n=sr*6,N=Math.floor(sr*0.5),b=c.createBuffer(2,n,sr);
+  for(let ch=0;ch<2;ch++){
+    const raw=new Float32Array(n+N);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0,l=0;
+    for(let i=0;i<n+N;i++){const w=Math.random()*2-1;
+      if(type==='white')raw[i]=w*0.35;
+      else if(type==='pink'){b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;raw[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.1;b6=w*.115926}
+      else{l=(l+.02*w)/1.02;raw[i]=l*3}}
+    const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=i<N?raw[i]*(i/N)+raw[n+i]*(1-i/N):raw[i];
+  }
+  return SND.buf[type]=b;
+}
+function loopSrc(type){const s=SND.ctx.createBufferSource();s.buffer=noise(type);s.loop=true;s.start();SND.nodes.push(s);return s}
+function filt(type,f,q){const x=SND.ctx.createBiquadFilter();x.type=type;x.frequency.value=f;if(q)x.Q.value=q;return x}
+function gainN(v){const g=SND.ctx.createGain();g.gain.value=v;return g}
+function chain(...a){for(let i=0;i<a.length-1;i++)a[i].connect(a[i+1]);return a[a.length-1]}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function every(ms,fn){const t=setInterval(fn,ms);SND.timers.push(t)}
+/* 짧은 소리 하나: 잡음 조각(빗방울·장작) */
+function burst(f,q,len,vol,when){const c=SND.ctx,t=when||c.currentTime,s=c.createBufferSource();s.buffer=noise('white');const g=gainN(0);chain(s,filt('bandpass',f,q),g,SND.out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+len);s.start(t,rnd(0,5));s.stop(t+len+0.05)}
+/* 짧은 음: 새소리·잔 부딪힘 */
+function tone(f1,f2,len,vol,when,type){const c=SND.ctx,t=when||c.currentTime,o=c.createOscillator(),g=gainN(0);o.type=type||'sine';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+len*0.8);chain(o,g,SND.out);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+len);o.start(t);o.stop(t+len+0.05)}
+function bird(){const c=SND.ctx,n=Math.floor(rnd(2,6)),base=rnd(2600,4200);let t=c.currentTime;for(let i=0;i<n;i++){tone(base*rnd(.9,1.1),base*rnd(1.2,1.5),rnd(.06,.14),rnd(.02,.05),t);t+=rnd(.09,.2)}}
+function sndBuild(k){
+  const c=SND.ctx;
+  if(k==='white')chain(loopSrc('white'),filt('lowpass',9000),gainN(.6),SND.out);
+  if(k==='pink')chain(loopSrc('pink'),gainN(1),SND.out);
+  if(k==='brown')chain(loopSrc('brown'),filt('lowpass',900),gainN(1),SND.out);
+  if(k==='rain'){chain(loopSrc('pink'),filt('highpass',300),filt('lowpass',7000),gainN(.9),SND.out);
+    chain(loopSrc('white'),filt('highpass',3000),gainN(.06),SND.out);
+    every(40,()=>{if(Math.random()<.5)burst(rnd(2500,7000),rnd(2,6),rnd(.01,.03),rnd(.02,.08))})}
+  if(k==='wave'){const g=gainN(.2);chain(loopSrc('brown'),filt('lowpass',700),g,SND.out);const h=gainN(.02);chain(loopSrc('pink'),filt('highpass',1200),h,SND.out);
+    const swell=()=>{const t=c.currentTime,up=rnd(2.5,4),dn=rnd(4,6.5),pk=rnd(.8,1.2);g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(pk,t+up);g.gain.linearRampToValueAtTime(.15,t+up+dn);
+      h.gain.cancelScheduledValues(t);h.gain.setValueAtTime(h.gain.value,t);h.gain.linearRampToValueAtTime(.02,t+up*.7);h.gain.linearRampToValueAtTime(.25*pk,t+up+.3);h.gain.linearRampToValueAtTime(.02,t+up+dn);
+      SND.timers.push(setTimeout(swell,(up+dn+rnd(0,1.5))*1000))};swell()}
+  if(k==='stream'){const f=filt('bandpass',1800,.7);chain(loopSrc('pink'),filt('highpass',400),f,gainN(1.6),SND.out);chain(loopSrc('brown'),filt('lowpass',400),gainN(.25),SND.out);
+    every(120,()=>{f.frequency.setTargetAtTime(rnd(1200,2800),c.currentTime,.08)});
+    every(500,()=>{if(Math.random()<.09)bird()})}
+  if(k==='fire'){const g=gainN(.6);chain(loopSrc('brown'),filt('lowpass',500),g,SND.out);chain(loopSrc('pink'),filt('bandpass',900,.6),gainN(.08),SND.out);
+    every(60,()=>{const r=Math.random();if(r<.18)burst(rnd(1500,5000),rnd(1,4),rnd(.004,.015),rnd(.08,.3));if(r<.012){let t=c.currentTime;for(let i=0;i<rnd(3,7);i++){t+=rnd(.01,.05);burst(rnd(2000,6000),2,.008,rnd(.1,.35),t)}}});
+    every(700,()=>{g.gain.setTargetAtTime(rnd(.45,.8),c.currentTime,.4)})}
+  if(k==='cafe'){chain(loopSrc('brown'),filt('lowpass',250),gainN(.35),SND.out);
+    for(let v=0;v<5;v++){const g=gainN(0),f=filt('bandpass',rnd(350,900),rnd(1.5,3));chain(loopSrc('pink'),f,g,SND.out);
+      every(Math.floor(rnd(140,220)),()=>{const t=c.currentTime,talk=Math.sin(t*rnd(.05,.12)+v)>-.2;g.gain.setTargetAtTime(talk?rnd(.15,.55):0.02,t,.05);f.frequency.setTargetAtTime(rnd(300,1000),t,.1)})}
+    every(800,()=>{const r=Math.random();if(r<.08){const f=rnd(2200,3600);tone(f,f*1.01,rnd(.3,.6),rnd(.015,.04),0,'triangle');if(Math.random()<.5)tone(f*1.5,f*1.5,.25,.012,c.currentTime+.08)}else if(r<.11)burst(rnd(600,1500),1,.12,.04)})}
+}
+function sndStop(){for(const t of SND.timers){clearInterval(t);clearTimeout(t)}SND.timers=[];for(const n of SND.nodes)try{n.stop()}catch(e){}SND.nodes=[];if(SND.out)SND.out.disconnect();if(SND.ctx){SND.out=SND.ctx.createGain();SND.out.gain.value=SND.vol*SND.vol;SND.out.connect(SND.duck)}}
+function sndPlay(k){
+  sndStop();SND.kind=k;G.set('snd_kind',k);
+  if(k!=='off'){if(!sndCtx()){SND.kind='off';sndUI();return}SND.out.gain.value=SND.vol*SND.vol;sndBuild(k)}
+  sndUI();
+}
+/* 듣기·이론 읽기 중에는 소리를 낮춤 */
+setInterval(()=>{if(!SND.ctx||SND.kind==='off')return;const talk=SY&&SY.speaking;SND.duck.gain.setTargetAtTime(talk?.3:1,SND.ctx.currentTime,.15)},300);
+function sndUI(){
+  const on=SND.kind!=='off',it=SNDS.find(x=>x[0]===SND.kind);
+  $('#sndBtn').textContent=on?'🎧 '+it[1]:'🎧 소리';$('#sndBtn').setAttribute('aria-pressed',on);
+  $('#sndList').innerHTML=SNDS.map(([id,n,d])=>'<button data-k="'+id+'" aria-pressed="'+(SND.kind===id)+'"><b>'+n+'</b><small>'+d+'</small></button>').join('');
+  $('#sndOff').disabled=!on;
+}
+function sndOpen(v){$('#sndPop').hidden=!v;$('#sndBtn').setAttribute('aria-expanded',v)}
+$('#sndBtn').onclick=ev=>{ev.stopPropagation();sndOpen($('#sndPop').hidden)};
+$('#sndPop').onclick=ev=>ev.stopPropagation();
+document.addEventListener('click',()=>sndOpen(false));
+$('#sndList').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;sndPlay(SND.kind===b.dataset.k?'off':b.dataset.k)};
+$('#sndOff').onclick=()=>sndPlay('off');
+$('#sndVol').value=Math.round(SND.vol*100);
+$('#sndVol').oninput=e=>{SND.vol=+e.target.value/100;G.set('snd_vol',SND.vol);if(SND.out)SND.out.gain.setTargetAtTime(SND.vol*SND.vol,SND.ctx.currentTime,.05)};
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#sndPop').hidden)sndOpen(false)});
+sndUI();window.__snd={SND,sndBuild,sndStop};
 
 /* 설정 창 */
 function certList(){
